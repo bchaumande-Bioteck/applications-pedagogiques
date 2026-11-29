@@ -1,0 +1,3532 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Application pédagogique interactive autonome sur la colonne vertébrale (anatomie 3D, vue supérieure thoracique, déformations, pathologies et port de charges) pour la PSE en lycée professionnel.">
+  <meta name="theme-color" content="#1d6fa5">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Colonne vertébrale">
+  <!--
+    ARCHITECTURE PRÊTE POUR PWA (Progressive Web App) :
+    Pour installer cette application comme PWA sur un serveur HTTPS :
+    1. Créer un fichier manifest.json à côté de ce fichier :
+       {
+         "name": "Explorer la colonne vertébrale",
+         "short_name": "Colonne PSE",
+         "start_url": "./explorer-colonne-vertebrale.html",
+         "display": "standalone",
+         "background_color": "#f4f7f9",
+         "theme_color": "#1d6fa5",
+         "lang": "fr"
+       }
+       et ajouter <link rel="manifest" href="manifest.json"> dans <head>.
+    2. Créer un fichier sw.js (Service Worker) mettant en cache ce fichier HTML unique,
+       puis décommenter le bloc d'enregistrement du Service Worker en fin de script.
+  -->
+  <title>Explorer la colonne vertébrale — PSE</title>
+  <style>
+    /* =========================================================================
+       1. CHARTE GRAPHIQUE CUA & VARIABLES GLOBALES
+       ========================================================================= */
+    :root {
+      /* Vert : situations, observations, référence saine */
+      --green: #1b8a5a;
+      --green-dark: #136340;
+      --green-bg: #e8f5ee;
+      --green-border: #9bd3b9;
+
+      /* Bleu : activités, commandes interactives, boutons */
+      --blue: #1d6fa5;
+      --blue-dark: #144f78;
+      --blue-bg: #eaf3fa;
+      --blue-border: #9bc5e3;
+
+      /* Orange : connaissances, synthèses, définitions */
+      --orange: #d96b1f;
+      --orange-dark: #9c480f;
+      --orange-bg: #fef3e8;
+      --orange-border: #f3c194;
+
+      /* Jaune : explications complémentaires, vigilance, avertissements */
+      --yellow: #c28b0c;
+      --yellow-dark: #7d5704;
+      --yellow-bg: #fefae6;
+      --yellow-border: #ebd078;
+
+      /* Codes couleurs anatomiques unifiés sur toute l'application */
+      --col-cervical: #2b8cbe;
+      --col-thoracic: #2ca25f;
+      --col-lumbar: #e67e22;
+      --col-sacrum: #7b5ea7;
+      --col-coccyx: #b04a7d;
+      --col-disc-fill: #cbd5e1;
+      --col-disc-stroke: #64748b;
+      --col-cord: #eab308;
+      --col-cord-stroke: #ca8a04;
+
+      /* Neutres & surfaces */
+      --bg-page: #f4f7f9;
+      --bg-card: #ffffff;
+      --text-main: #1e293b;
+      --text-muted: #475569;
+      --border-soft: #d7e1ea;
+      --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.06);
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --font-main: Verdana, system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-main);
+      font-size: 14.5px;
+      line-height: 1.55;
+      color: var(--text-main);
+      background-color: var(--bg-page);
+      overflow-x: hidden;
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--blue);
+      outline-offset: 2px;
+    }
+
+    /* =========================================================================
+       2. EN-TÊTE & NAVIGATION PAR ONGLETS
+       ========================================================================= */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 120;
+      background: #ffffff;
+      border-bottom: 2px solid var(--border-soft);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .header-top {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 9px 16px 7px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--blue-bg);
+      border: 1.5px solid var(--blue-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.12rem;
+      font-weight: 700;
+      color: var(--blue-dark);
+      line-height: 1.2;
+    }
+
+    .brand-sub {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .btn-sources-header {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 13px;
+      border-radius: 10px;
+      border: 1.5px solid var(--blue-border);
+      background: var(--blue-bg);
+      color: var(--blue-dark);
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    .btn-sources-header:hover {
+      background: #d7e9f7;
+    }
+
+    .tab-nav {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 0 16px 9px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .tab-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 9px 10px;
+      min-height: 42px;
+      border-radius: var(--radius-md);
+      border: 2px solid var(--border-soft);
+      background: #f8fafc;
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .tab-btn:hover {
+      background: var(--blue-bg);
+      border-color: var(--blue-border);
+      color: var(--blue-dark);
+    }
+
+    .tab-btn.active {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #ffffff;
+      box-shadow: 0 3px 8px rgba(29, 111, 165, 0.25);
+    }
+
+    .tab-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      font-size: 0.75rem;
+      background: rgba(29, 111, 165, 0.14);
+      color: var(--blue-dark);
+      flex-shrink: 0;
+    }
+
+    .tab-btn.active .tab-num {
+      background: rgba(255, 255, 255, 0.25);
+      color: #ffffff;
+    }
+
+    /* =========================================================================
+       3. STRUCTURE, GRILLES & COMPOSANTS CUA
+       ========================================================================= */
+    .app-main {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 12px 16px 28px;
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+      animation: fadeIn 0.18s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(3px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .instruction-banner {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      border-radius: var(--radius-md);
+      background: var(--blue-bg);
+      border: 1.5px solid var(--blue-border);
+      color: var(--blue-dark);
+      font-size: 0.86rem;
+    }
+
+    .instruction-banner svg {
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.32fr) minmax(320px, 0.98fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    .workspace-grid-balanced {
+      display: grid;
+      grid-template-columns: minmax(0, 1.12fr) minmax(330px, 1fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-soft);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    /* Encadrés thématiques CUA */
+    .box-green {
+      background: var(--green-bg);
+      border: 1.5px solid var(--green-border);
+      border-radius: var(--radius-md);
+      padding: 11px 13px;
+      color: #124d33;
+    }
+
+    .box-blue {
+      background: var(--blue-bg);
+      border: 1.5px solid var(--blue-border);
+      border-radius: var(--radius-md);
+      padding: 11px 13px;
+      color: #103e5e;
+    }
+
+    .box-orange {
+      background: var(--orange-bg);
+      border: 1.5px solid var(--orange-border);
+      border-radius: var(--radius-md);
+      padding: 11px 13px;
+      color: #703308;
+    }
+
+    .box-yellow {
+      background: var(--yellow-bg);
+      border: 1.5px solid var(--yellow-border);
+      border-radius: var(--radius-md);
+      padding: 11px 13px;
+      color: #614303;
+    }
+
+    .box-title {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin: 0 0 5px 0;
+    }
+
+    .box-text {
+      margin: 0;
+      font-size: 0.83rem;
+      line-height: 1.5;
+    }
+
+    /* Badges double codage */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+
+    .badge-green {
+      background: var(--green-bg);
+      color: var(--green-dark);
+      border: 1px solid var(--green-border);
+    }
+
+    .badge-orange {
+      background: var(--orange-bg);
+      color: var(--orange-dark);
+      border: 1px solid var(--orange-border);
+    }
+
+    .badge-blue {
+      background: var(--blue-bg);
+      color: var(--blue-dark);
+      border: 1px solid var(--blue-border);
+    }
+
+    /* Commandes & Boutons */
+    .control-group-title {
+      font-size: 0.79rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--blue-dark);
+      margin: 0 0 7px 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .ctrl-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 11px;
+      min-height: 36px;
+      border-radius: 10px;
+      border: 1.5px solid var(--blue-border);
+      background: #ffffff;
+      color: var(--blue-dark);
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .ctrl-btn:hover {
+      background: var(--blue-bg);
+    }
+
+    .ctrl-btn.active {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #ffffff;
+    }
+
+    .ctrl-btn-sm {
+      padding: 6px 9px;
+      min-height: 33px;
+      font-size: 0.78rem;
+    }
+
+    .subview-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .subview-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 9px 10px;
+      border-radius: 10px;
+      border: 2px solid var(--blue-border);
+      background: var(--blue-bg);
+      color: var(--blue-dark);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .subview-btn.active {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #ffffff;
+    }
+
+    .region-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+      border: 1px solid rgba(0, 0, 0, 0.2);
+    }
+
+    /* Cases à cocher */
+    .checkbox-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 6px 8px;
+    }
+
+    .check-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      padding: 5px 8px;
+      border-radius: 8px;
+      background: #f8fafc;
+      border: 1px solid var(--border-soft);
+      user-select: none;
+    }
+
+    .check-item:hover {
+      background: var(--blue-bg);
+    }
+
+    .check-item input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--blue);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* Curseurs (Range Sliders) */
+    .slider-block {
+      background: #f8fafc;
+      border: 1.5px solid var(--blue-border);
+      border-radius: var(--radius-md);
+      padding: 9px 12px;
+    }
+
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 5px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .slider-val {
+      background: var(--blue);
+      color: #ffffff;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.79rem;
+      font-weight: 700;
+      min-width: 64px;
+      text-align: center;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: #cbd5e1;
+      accent-color: var(--blue);
+      cursor: pointer;
+    }
+
+    .slider-scale {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* =========================================================================
+       4. SCÈNES GRAPHIQUES (CANVAS & SVG)
+       ========================================================================= */
+    .visual-stage {
+      position: relative;
+      width: 100%;
+      background: linear-gradient(180deg, #fcfdff 0%, #eff4f8 100%);
+      border: 1.5px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    .stage-3d {
+      height: 550px;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    .stage-3d.grabbing {
+      cursor: grabbing;
+    }
+
+    .stage-3d.pan-mode {
+      cursor: move;
+    }
+
+    .stage-3d canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .stage-topview {
+      min-height: 490px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .stage-deform {
+      height: 470px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .stage-patho {
+      min-height: 410px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+    }
+
+    .stage-load {
+      height: 345px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .stage-chart {
+      height: 245px;
+    }
+
+    .stage-chart canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .canvas-hud-top {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .canvas-hud-pill {
+      pointer-events: auto;
+      background: rgba(255, 255, 255, 0.93);
+      border: 1px solid var(--border-soft);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+    }
+
+    /* Styles interactifs pour le SVG Vue de dessus d'une vertèbre thoracique */
+    .tv-part {
+      cursor: pointer;
+      transition: filter 0.15s, opacity 0.15s;
+    }
+
+    .tv-part:hover,
+    .tv-part.selected {
+      filter: drop-shadow(0 0 6px rgba(29, 111, 165, 0.75));
+    }
+
+    /* Cartes des 3 rubriques communes (Onglet Pathologies) */
+    .clinical-trio {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 9px;
+    }
+
+    .clinical-card {
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      border: 1.5px solid var(--border-soft);
+      background: #ffffff;
+    }
+
+    .clinical-card h4 {
+      margin: 0 0 4px 0;
+      font-size: 0.82rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .clinical-card p {
+      margin: 0;
+      font-size: 0.8rem;
+      color: var(--text-main);
+    }
+
+    .clinical-card.c-signes {
+      border-left: 4px solid var(--blue);
+      background: #f8fbfe;
+    }
+
+    .clinical-card.c-fonct {
+      border-left: 4px solid var(--orange);
+      background: #fffaf5;
+    }
+
+    .clinical-card.c-sequelles {
+      border-left: 4px solid var(--yellow);
+      background: #fffdf2;
+    }
+
+    /* =========================================================================
+       5. INDICATEURS ÉGAUX (ONGLET 4 : PORT DE CHARGES)
+       ========================================================================= */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 11px;
+    }
+
+    /* Importance graphique et taille de police STRICTEMENT identiques */
+    .kpi-card {
+      border-radius: var(--radius-md);
+      padding: 13px 10px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .kpi-card-blue {
+      background: var(--blue-bg);
+      border: 2px solid var(--blue);
+      color: var(--blue-dark);
+    }
+
+    .kpi-card-green {
+      background: var(--green-bg);
+      border: 2px solid var(--green);
+      color: var(--green-dark);
+    }
+
+    .kpi-label {
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .kpi-value {
+      font-size: 1.7rem;
+      font-weight: 700;
+      line-height: 1.15;
+      margin: 2px 0;
+    }
+
+    .kpi-sub {
+      font-size: 0.74rem;
+      margin: 0;
+      opacity: 0.92;
+    }
+
+    /* Accordéon enseignant */
+    details.teacher-details {
+      margin-top: 12px;
+      background: #ffffff;
+      border: 1.5px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    details.teacher-details summary {
+      padding: 11px 15px;
+      font-weight: 700;
+      font-size: 0.87rem;
+      color: var(--blue-dark);
+      background: #f8fafc;
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    details.teacher-details summary::-webkit-details-marker {
+      display: none;
+    }
+
+    details.teacher-details summary::after {
+      content: "▸";
+      font-size: 1rem;
+      transition: transform 0.2s;
+    }
+
+    details.teacher-details[open] summary::after {
+      transform: rotate(90deg);
+    }
+
+    .teacher-content {
+      padding: 13px 15px;
+      font-size: 0.83rem;
+      border-top: 1px solid var(--border-soft);
+    }
+
+    .formula-box {
+      background: #f1f5f9;
+      border-left: 4px solid var(--blue);
+      padding: 9px 12px;
+      border-radius: 0 8px 8px 0;
+      font-family: "Courier New", Consolas, monospace;
+      font-size: 0.81rem;
+      margin: 8px 0;
+      overflow-x: auto;
+    }
+
+    /* Animation SVG flux douleur sciatique */
+    @keyframes dashFlow {
+      to {
+        stroke-dashoffset: -36;
+      }
+    }
+
+    .sciatica-flow {
+      stroke-dasharray: 10 8;
+      animation: dashFlow 0.9s linear infinite;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 0.35; }
+      50% { opacity: 0.78; }
+    }
+
+    .pain-pulse {
+      animation: pulseGlow 1.5s ease-in-out infinite;
+    }
+
+    /* =========================================================================
+       6. PIED DE PAGE & MODALE SOURCES
+       ========================================================================= */
+    .sources-section {
+      max-width: 1360px;
+      margin: 6px auto 34px;
+      padding: 0 16px;
+    }
+
+    .sources-list {
+      margin: 8px 0 0 0;
+      padding-left: 20px;
+      font-size: 0.83rem;
+    }
+
+    .sources-list li {
+      margin-bottom: 6px;
+    }
+
+    .sources-list a {
+      color: var(--blue-dark);
+      font-weight: 700;
+      text-decoration: underline;
+    }
+
+    .sources-list a:hover {
+      color: var(--orange);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.56);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 500;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-dialog {
+      background: #ffffff;
+      border-radius: var(--radius-lg);
+      max-width: 780px;
+      width: 100%;
+      max-height: 86vh;
+      overflow-y: auto;
+      padding: 18px 20px;
+      box-shadow: 0 20px 42px rgba(0, 0, 0, 0.22);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1.5px solid var(--border-soft);
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+    }
+
+    .modal-close {
+      background: var(--blue-bg);
+      border: 1.5px solid var(--blue-border);
+      color: var(--blue-dark);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    /* =========================================================================
+       7. RESPONSIVE (TABLETTES & SMARTPHONES)
+       ========================================================================= */
+    @media (max-width: 980px) {
+      .workspace-grid,
+      .workspace-grid-balanced {
+        grid-template-columns: 1fr;
+      }
+      .stage-3d {
+        height: 450px;
+      }
+      .stage-deform {
+        height: 400px;
+      }
+    }
+
+    @media (max-width: 640px) {
+      body {
+        font-size: 13.8px;
+      }
+      .tab-nav {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 6px;
+      }
+      .tab-btn {
+        font-size: 0.8rem;
+        padding: 8px 6px;
+      }
+      .subview-switch {
+        grid-template-columns: 1fr;
+      }
+      .kpi-value {
+        font-size: 1.42rem;
+      }
+      .stage-3d {
+        height: 390px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- =======================================================================
+       EN-TÊTE ET NAVIGATION PRINCIPALE
+       ======================================================================= -->
+  <header class="app-header">
+    <div class="header-top">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <rect x="9" y="2" width="6" height="3" rx="1.2" fill="#2b8cbe"/>
+            <rect x="8.5" y="6.5" width="7" height="3.2" rx="1.2" fill="#2ca25f"/>
+            <rect x="8" y="11.2" width="8" height="3.5" rx="1.2" fill="#e67e22"/>
+            <path d="M8.5 16.5H15.5L13.5 20.5H10.5L8.5 16.5Z" fill="#7b5ea7"/>
+            <circle cx="12" cy="22" r="1.3" fill="#b04a7d"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Explorer la colonne vertébrale</h1>
+          <div class="brand-sub">Prévention Santé Environnement (PSE) — Cours Chaumande</div>
+        </div>
+      </div>
+
+      <button type="button" class="btn-sources-header" id="openSourcesBtn" aria-haspopup="dialog">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+        </svg>
+        Sources et références
+      </button>
+    </div>
+
+    <nav class="tab-nav" role="tablist" aria-label="Modules pédagogiques">
+      <button type="button" class="tab-btn active" role="tab" aria-selected="true" aria-controls="panel-anatomie" data-tab="anatomie">
+        <span class="tab-num">1</span> Anatomie
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-deformations" data-tab="deformations">
+        <span class="tab-num">2</span> Déformations
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-pathologies" data-tab="pathologies">
+        <span class="tab-num">3</span> Pathologies
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-charges" data-tab="charges">
+        <span class="tab-num">4</span> Port de charges
+      </button>
+    </nav>
+  </header>
+
+  <main class="app-main">
+
+    <!-- =====================================================================
+         ONGLET 1 : ANATOMIE (VUE 3D SOLIDAIRE + VUE DE DESSUS THORACIQUE)
+         ===================================================================== -->
+    <section id="panel-anatomie" class="tab-panel active" role="tabpanel" aria-label="Anatomie de la colonne vertébrale">
+      <div class="instruction-banner">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>
+        </svg>
+        <div>
+          <strong>Consigne d'exploration :</strong> Faites pivoter la silhouette et la colonne en 3D. Sélectionnez une <strong>région anatomique</strong> pour zoomer automatiquement sur ses détails et afficher ses légendes, ou basculez sur la <strong>vue de dessus d'une vertèbre thoracique</strong> pour comprendre le passage protégé de la moelle épinière.
+        </div>
+      </div>
+
+      <div class="workspace-grid">
+        <!-- Colonne gauche : Sélecteur de vue + Scène 3D OU Vue de dessus SVG -->
+        <div class="card" style="padding: 12px;">
+          <div class="subview-switch" role="group" aria-label="Choisir la vue anatomique">
+            <button type="button" class="subview-btn active" id="btnSub3D">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+              Vue 3D interactive de la colonne
+            </button>
+            <button type="button" class="subview-btn" id="btnSubTop">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
+              Vue de dessus : vertèbre thoracique
+            </button>
+          </div>
+
+          <!-- A) SCÈNE 3D INTERACTIVE -->
+          <div class="visual-stage stage-3d" id="anatomyStage3D">
+            <canvas id="anatomyCanvas" aria-label="Modèle 3D interactif de la colonne vertébrale dans la silhouette humaine"></canvas>
+            <div class="canvas-hud-top">
+              <span class="canvas-hud-pill" id="anatomyAnglePill">Vue : Profil (90°) • Zoom 100%</span>
+              <span class="canvas-hud-pill" id="anatomyHintPill">Glisser : Pivoter 3D</span>
+            </div>
+          </div>
+
+          <!-- B) VUE DE DESSUS D'UNE VERTÈBRE THORACIQUE (SVG INTERACTIF) -->
+          <div class="visual-stage stage-topview" id="anatomyStageTop" style="display: none;">
+            <svg id="thoracicTopSvg" viewBox="0 0 560 440" width="100%" style="max-width: 540px; height: auto;" role="img" aria-label="Vue supérieure détaillée d'une vertèbre thoracique et de la moelle épinière">
+              <!-- Repères anatomiques Avant / Arrière -->
+              <rect x="200" y="8" width="160" height="24" rx="12" fill="#eaf3fa" stroke="#9bc5e3"/>
+              <text x="280" y="24" text-anchor="middle" font-family="Verdana, sans-serif" font-size="11.5" font-weight="700" fill="#144f78">▲ AVANT (ventre)</text>
+
+              <rect x="200" y="408" width="160" height="24" rx="12" fill="#eaf3fa" stroke="#9bc5e3"/>
+              <text x="280" y="424" text-anchor="middle" font-family="Verdana, sans-serif" font-size="11.5" font-weight="700" fill="#144f78">▼ ARRIÈRE (dos)</text>
+
+              <!-- 1. CORPS VERTÉBRAL (en avant, forme en cœur typique thoracique) -->
+              <g class="tv-part" data-part="corps" tabindex="0">
+                <path d="M280,52 C338,52 368,92 360,140 C354,172 332,190 280,188 C228,190 206,172 200,140 C192,92 222,52 280,52 Z" fill="#2ca25f" stroke="#166534" stroke-width="2.5"/>
+                <path d="M280,66 C324,66 346,98 340,134 C336,158 318,172 280,170 C242,172 224,158 220,134 C214,98 236,66 280,66 Z" fill="#52be80" opacity="0.45"/>
+              </g>
+
+              <!-- 2. PÉDICULES (reliant corps et arc postérieur) -->
+              <g class="tv-part" data-part="pedicules" tabindex="0">
+                <path d="M214,166 L196,222 L226,232 L240,182 Z" fill="#238b50" stroke="#14532d" stroke-width="2"/>
+                <path d="M346,166 L364,222 L334,232 L320,182 Z" fill="#238b50" stroke="#14532d" stroke-width="2"/>
+              </g>
+
+              <!-- 3. APOPHYSES TRANSVERSES (latérales) -->
+              <g class="tv-part" data-part="transverses" tabindex="0">
+                <path d="M202,216 L104,244 C92,248 88,264 98,274 C108,284 126,282 140,276 L218,252 Z" fill="#2ca25f" stroke="#166534" stroke-width="2.2"/>
+                <path d="M358,216 L456,244 C468,248 472,264 462,274 C452,284 434,282 420,276 L342,252 Z" fill="#2ca25f" stroke="#166534" stroke-width="2.2"/>
+              </g>
+
+              <!-- 4. FACETTES ARTICULAIRES SUPÉRIEURES -->
+              <g class="tv-part" data-part="facettes" tabindex="0">
+                <ellipse cx="212" cy="234" rx="18" ry="12" transform="rotate(-18 212 234)" fill="#a7f3d0" stroke="#166534" stroke-width="2"/>
+                <ellipse cx="348" cy="234" rx="18" ry="12" transform="rotate(18 348 234)" fill="#a7f3d0" stroke="#166534" stroke-width="2"/>
+              </g>
+
+              <!-- 5. LAMES VERTÉBRALES (fermant l'arc postérieur) -->
+              <g class="tv-part" data-part="lames" tabindex="0">
+                <path d="M214,248 L266,298 L280,298 L280,272 L236,238 Z" fill="#2ca25f" stroke="#166534" stroke-width="2.2"/>
+                <path d="M346,248 L294,298 L280,298 L280,272 L324,238 Z" fill="#2ca25f" stroke="#166534" stroke-width="2.2"/>
+              </g>
+
+              <!-- 6. APOPHYSE ÉPINEUSE (en arrière) -->
+              <g class="tv-part" data-part="epineuse" tabindex="0">
+                <path d="M266,294 L294,294 L291,384 C290,394 270,394 269,384 Z" fill="#238b50" stroke="#14532d" stroke-width="2.2"/>
+              </g>
+
+              <!-- 7. CANAL VERTÉBRAL (foramen vertébral) -->
+              <g class="tv-part" data-part="canal" tabindex="0">
+                <circle cx="280" cy="232" r="44" fill="#f8fafc" stroke="#64748b" stroke-width="2" stroke-dasharray="5 3"/>
+              </g>
+
+              <!-- 8. RACINES NERVEUSES ANTÉRIEURE & POSTÉRIEURE + NERF RACHIDIEN -->
+              <g class="tv-part" data-part="racines" tabindex="0">
+                <!-- Côté gauche -->
+                <path d="M260,224 C228,214 206,204 172,194" fill="none" stroke="#ca8a04" stroke-width="4.5" stroke-linecap="round"/>
+                <path d="M260,242 C228,244 202,226 172,194" fill="none" stroke="#eab308" stroke-width="4.5" stroke-linecap="round"/>
+                <!-- Ganglion spinal gauche -->
+                <ellipse cx="192" cy="216" rx="9" ry="5.5" transform="rotate(26 192 216)" fill="#fde047" stroke="#a16207" stroke-width="1.5"/>
+                <!-- Nerf rachidien gauche -->
+                <path d="M172,194 L118,176" fill="none" stroke="#d97706" stroke-width="6.5" stroke-linecap="round"/>
+
+                <!-- Côté droit -->
+                <path d="M300,224 C332,214 354,204 388,194" fill="none" stroke="#ca8a04" stroke-width="4.5" stroke-linecap="round"/>
+                <path d="M300,242 C332,244 358,226 388,194" fill="none" stroke="#eab308" stroke-width="4.5" stroke-linecap="round"/>
+                <ellipse cx="368" cy="216" rx="9" ry="5.5" transform="rotate(-26 368 216)" fill="#fde047" stroke="#a16207" stroke-width="1.5"/>
+                <path d="M388,194 L442,176" fill="none" stroke="#d97706" stroke-width="6.5" stroke-linecap="round"/>
+              </g>
+
+              <!-- 9. MOELLE ÉPINIÈRE (méninges + substance blanche + substance grise en papillon) -->
+              <g class="tv-part" data-part="moelle" tabindex="0">
+                <!-- Méninges (enveloppe protectrice) -->
+                <ellipse cx="280" cy="232" rx="31" ry="25" fill="#fef9c3" stroke="#a16207" stroke-width="2"/>
+                <!-- Substance blanche -->
+                <ellipse cx="280" cy="232" rx="25" ry="19" fill="#fde047" stroke="#ca8a04" stroke-width="1.5"/>
+                <!-- Substance grise en forme de papillon (H) -->
+                <path d="M266,221 C271,221 274,227 280,227 C286,227 289,221 294,221 C298,221 298,229 292,232 C298,236 297,244 292,244 C287,244 285,237 280,237 C275,237 273,244 268,244 C263,244 262,236 268,232 C262,229 262,221 266,221 Z" fill="#ca8a04"/>
+                <!-- Canal épendymaire central -->
+                <circle cx="280" cy="232" r="2" fill="#fef9c3"/>
+              </g>
+
+              <!-- Légendes fixes avec traits de repérage -->
+              <g font-family="Verdana, sans-serif" font-size="11" font-weight="700" fill="#1e293b">
+                <!-- Corps vertébral -->
+                <line x1="355" y1="100" x2="430" y2="80" stroke="#166534" stroke-width="1.5"/>
+                <circle cx="355" cy="100" r="3" fill="#166534"/>
+                <text x="435" y="84">Corps vertébral</text>
+
+                <!-- Nerf rachidien & racines -->
+                <line x1="420" y1="183" x2="452" y2="148" stroke="#b45309" stroke-width="1.5"/>
+                <circle cx="420" cy="183" r="3" fill="#b45309"/>
+                <text x="455" y="145">Nerf rachidien</text>
+                <text x="455" y="159" font-size="9.5" font-weight="400" fill="#475569">(racines ant. + post.)</text>
+
+                <!-- Apophyse transverse -->
+                <line x1="455" y1="264" x2="480" y2="302" stroke="#166534" stroke-width="1.5"/>
+                <circle cx="455" cy="264" r="3" fill="#166534"/>
+                <text x="442" y="317">Apophyse</text>
+                <text x="442" y="330">transverse</text>
+
+                <!-- Lame -->
+                <line x1="322" y1="274" x2="386" y2="346" stroke="#166534" stroke-width="1.5"/>
+                <circle cx="322" cy="274" r="3" fill="#166534"/>
+                <text x="390" y="350">Lame (arc osseux)</text>
+
+                <!-- Apophyse épineuse -->
+                <line x1="291" y1="364" x2="365" y2="385" stroke="#14532d" stroke-width="1.5"/>
+                <circle cx="291" cy="364" r="3" fill="#14532d"/>
+                <text x="370" y="389">Apophyse épineuse</text>
+
+                <!-- Pédicule -->
+                <line x1="212" y1="196" x2="112" y2="122" stroke="#14532d" stroke-width="1.5"/>
+                <circle cx="212" cy="196" r="3" fill="#14532d"/>
+                <text x="16" y="125">Pédicule</text>
+
+                <!-- Facette articulaire -->
+                <line x1="205" y1="236" x2="88" y2="320" stroke="#166534" stroke-width="1.5"/>
+                <circle cx="205" cy="236" r="3" fill="#166534"/>
+                <text x="12" y="324">Facette articulaire</text>
+
+                <!-- Canal vertébral & Moelle -->
+                <line x1="262" y1="240" x2="120" y2="375" stroke="#a16207" stroke-width="1.5"/>
+                <circle cx="262" cy="240" r="3" fill="#a16207"/>
+                <text x="12" y="375">Canal vertébral &amp;</text>
+                <text x="12" y="389">moelle épinière</text>
+              </g>
+            </svg>
+            <p style="margin: 6px 0 0; font-size: 0.78rem; color: var(--text-muted); text-align: center;">
+              Cliquez ou survolez une structure sur le schéma pour afficher son rôle ci-contre.
+            </p>
+          </div>
+        </div>
+
+        <!-- Colonne droite : Commandes & Explications -->
+        <div class="stack">
+          <!-- Commandes spécifiques à la Vue 3D -->
+          <div class="card stack" id="controls3DCard">
+            <div>
+              <h2 class="control-group-title">Vues prédéfinies et navigation 3D</h2>
+              <div class="btn-row" style="margin-bottom: 7px;">
+                <button type="button" class="ctrl-btn active" data-view="profil">Profil (défaut)</button>
+                <button type="button" class="ctrl-btn" data-view="face">Face</button>
+                <button type="button" class="ctrl-btn" data-view="dos">Dos</button>
+                <button type="button" class="ctrl-btn" data-view="troisquarts">3/4</button>
+              </div>
+              <div class="btn-row">
+                <button type="button" class="ctrl-btn ctrl-btn-sm" id="btnZoomIn">Zoom +</button>
+                <button type="button" class="ctrl-btn ctrl-btn-sm" id="btnZoomOut">Zoom −</button>
+                <button type="button" class="ctrl-btn ctrl-btn-sm" id="btnPanMode">Mode Déplacer</button>
+                <button type="button" class="ctrl-btn ctrl-btn-sm" id="btnReset3D">Vue générale / Recentrer</button>
+              </div>
+              <div class="btn-row" id="panArrowsRow" style="margin-top: 6px; display: none;">
+                <span style="font-size: 0.76rem; color: var(--text-muted); align-self: center;">Déplacer :</span>
+                <button type="button" class="ctrl-btn ctrl-btn-sm" data-pan="up" aria-label="Haut">↑</button>
+                <button type="button" class="ctrl-btn ctrl-btn-sm" data-pan="down" aria-label="Bas">↓</button>
+                <button type="button" class="ctrl-btn ctrl-btn-sm" data-pan="left" aria-label="Gauche">←</button>
+                <button type="button" class="ctrl-btn ctrl-btn-sm" data-pan="right" aria-label="Droite">→</button>
+              </div>
+            </div>
+
+            <!-- Régions anatomiques avec zoom automatique -->
+            <div>
+              <h2 class="control-group-title">Région anatomique (zoom automatique + légendes)</h2>
+              <div class="btn-row" id="regionButtons">
+                <button type="button" class="ctrl-btn ctrl-btn-sm active" data-region="all">Vue générale</button>
+                <button type="button" class="ctrl-btn ctrl-btn-sm" data-region="cervical">
+                  <span class="region-dot" style="background: var(--col-cervical);"></span>Cervicales (7)
+                </button>
+                <button type="button" class="ctrl-btn ctrl-btn-sm" data-region="thoracic">
+                  <span class="region-dot" style="background: var(--col-thoracic);"></span>Thoraciques (12)
+                </button>
+                <button type="button" class="ctrl-btn ctrl-btn-sm" data-region="lumbar">
+                  <span class="region-dot" style="background: var(--col-lumbar);"></span>Lombaires (5)
+                </button>
+                <button type="button" class="ctrl-btn ctrl-btn-sm" data-region="sacrum">
+                  <span class="region-dot" style="background: var(--col-sacrum);"></span>Sacrum (5)
+                </button>
+                <button type="button" class="ctrl-btn ctrl-btn-sm" data-region="coccyx">
+                  <span class="region-dot" style="background: var(--col-coccyx);"></span>Coccyx
+                </button>
+              </div>
+            </div>
+
+            <!-- Afficher / masquer -->
+            <div>
+              <h2 class="control-group-title">Afficher / masquer les structures</h2>
+              <div class="checkbox-grid">
+                <label class="check-item"><input type="checkbox" id="chkSilhouette" checked> Silhouette humaine</label>
+                <label class="check-item"><input type="checkbox" id="chkDiscs" checked> Disques intervertébraux</label>
+                <label class="check-item"><input type="checkbox" id="chkCord" checked> Moelle &amp; nerfs</label>
+                <label class="check-item"><input type="checkbox" id="chkLabels" checked> Légendes sur schéma</label>
+                <label class="check-item" style="grid-column: 1 / -1; background: var(--yellow-bg); border-color: var(--yellow-border);">
+                  <input type="checkbox" id="chkXray">
+                  <span><strong>Os translucides (voir le canal)</strong> — observez la moelle protégée à l'intérieur</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Commandes spécifiques à la Vue de dessus thoracique -->
+          <div class="card stack" id="controlsTopCard" style="display: none;">
+            <h2 class="control-group-title">Explorer la vertèbre thoracique (vue supérieure)</h2>
+            <div class="btn-row" id="topViewButtons">
+              <button type="button" class="ctrl-btn ctrl-btn-sm active" data-part="moelle">Moelle épinière</button>
+              <button type="button" class="ctrl-btn ctrl-btn-sm" data-part="canal">Canal vertébral</button>
+              <button type="button" class="ctrl-btn ctrl-btn-sm" data-part="corps">Corps vertébral</button>
+              <button type="button" class="ctrl-btn ctrl-btn-sm" data-part="pedicules">Pédicules</button>
+              <button type="button" class="ctrl-btn ctrl-btn-sm" data-part="lames">Lames</button>
+              <button type="button" class="ctrl-btn ctrl-btn-sm" data-part="transverses">Apophyses transverses</button>
+              <button type="button" class="ctrl-btn ctrl-btn-sm" data-part="epineuse">Apophyse épineuse</button>
+              <button type="button" class="ctrl-btn ctrl-btn-sm" data-part="facettes">Facettes articulaires</button>
+              <button type="button" class="ctrl-btn ctrl-btn-sm" data-part="racines">Racines &amp; nerf</button>
+            </div>
+            <div class="box-green" id="topPartInfoBox">
+              <h3 class="box-title" id="topPartTitle">Moelle épinière (protégée au centre)</h3>
+              <p class="box-text" id="topPartDesc"></p>
+            </div>
+          </div>
+
+          <!-- Encadré explicatif de la région (Orange) -->
+          <div class="box-orange" id="anatomyInfoBox">
+            <h3 class="box-title" id="anatomyInfoTitle">Vue générale de la colonne vertébrale</h3>
+            <p class="box-text" id="anatomyInfoText"></p>
+          </div>
+
+          <!-- Vigilance anatomique (Jaune) -->
+          <div class="box-yellow">
+            <h3 class="box-title">Protection de la moelle épinière et queue de cheval</h3>
+            <p class="box-text">
+              La <strong>moelle épinière</strong> est logée <strong>à l'intérieur du canal vertébral</strong> : elle est normalement masquée par le corps vertébral devant et les lames/apophyses derrière (cochez <em>« Os translucides »</em> pour la voir par transparence). Chez l'adulte, elle se termine au niveau <strong>L1–L2</strong> et se prolonge par un faisceau de racines nerveuses appelé la <strong>queue de cheval</strong>.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         ONGLET 2 : DÉFORMATIONS (SVG PRÉCIS + HYPERCYPHOSE HAUTE T4-T7)
+         ===================================================================== -->
+    <section id="panel-deformations" class="tab-panel" role="tabpanel" aria-label="Déformations de la colonne vertébrale">
+      <div class="instruction-banner">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>
+        </svg>
+        <div>
+          <strong>Consigne d'observation :</strong> Comparez les <strong>courbures physiologiques naturelles</strong> avec les <strong>déformations pathologiques</strong>. Déplacez le curseur pour accentuer progressivement la déformation et cochez la superposition pour la comparer à une colonne normale.
+        </div>
+      </div>
+
+      <div class="workspace-grid-balanced">
+        <!-- Schéma SVG Déformations -->
+        <div class="card" style="padding: 12px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
+            <span class="badge badge-green" id="deformTypeBadge">✓ Courbures physiologiques (normales)</span>
+            <span class="badge badge-blue" id="deformViewBadge">Vue de profil</span>
+          </div>
+          <div class="visual-stage stage-deform">
+            <svg id="deformSvg" viewBox="0 0 460 440" width="100%" height="100%" role="img" aria-label="Schéma anatomique des courbures et déformations de la colonne vertébrale"></svg>
+          </div>
+        </div>
+
+        <!-- Commandes et explications immédiatement à côté -->
+        <div class="stack">
+          <div class="card stack">
+            <div>
+              <h2 class="control-group-title">Sélectionner une situation</h2>
+              <div class="btn-row" id="deformButtons">
+                <button type="button" class="ctrl-btn active" data-deform="normal">Courbures normales</button>
+                <button type="button" class="ctrl-btn" data-deform="hypercyphose">Hypercyphose</button>
+                <button type="button" class="ctrl-btn" data-deform="hyperlordose">Hyperlordose</button>
+                <button type="button" class="ctrl-btn" data-deform="scoliose">Scoliose (3D)</button>
+              </div>
+            </div>
+
+            <div class="slider-block" id="deformSliderBlock">
+              <div class="slider-header">
+                <label for="deformSlider">Accentuation progressive (illustrative)</label>
+                <span class="slider-val" id="deformSliderVal">65 %</span>
+              </div>
+              <input type="range" id="deformSlider" min="0" max="100" value="65" step="1">
+              <div class="slider-scale">
+                <span>0 % (normale)</span>
+                <span>50 %</span>
+                <span>100 % (marquée)</span>
+              </div>
+            </div>
+
+            <label class="check-item" id="deformCompareWrap">
+              <input type="checkbox" id="chkDeformCompare" checked>
+              <span><strong>Superposer la colonne normale</strong> (repère en pointillés verts)</span>
+            </label>
+          </div>
+
+          <div class="box-orange">
+            <h3 class="box-title">Définition scientifique</h3>
+            <p class="box-text" id="deformDefText"></p>
+          </div>
+
+          <div class="box-green">
+            <h3 class="box-title">Ce que l'on observe sur le schéma</h3>
+            <p class="box-text" id="deformObsText"></p>
+          </div>
+
+          <div class="box-yellow">
+            <h3 class="box-title">Point de vigilance pédagogique</h3>
+            <p class="box-text">
+              Les niveaux d'accentuation du curseur sont <strong>purement illustratifs</strong> et ne constituent pas des mesures diagnostiques. Seul un examen médical (et parfois une radiographie) permet de diagnostiquer une déformation vertébrale.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         ONGLET 3 : PATHOLOGIES ET ATTEINTES (REFONTE COMPLÈTE)
+         ===================================================================== -->
+    <section id="panel-pathologies" class="tab-panel" role="tabpanel" aria-label="Pathologies et atteintes de la colonne vertébrale">
+      <div class="instruction-banner">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>
+        </svg>
+        <div>
+          <strong>Consigne d'analyse :</strong> Explorez les situations dans l'ordre proposé (cet ordre facilite la compréhension <em>sans établir de classement absolu de gravité</em>). Comparez chaque atteinte avec une situation saine et observez les trois rubriques communes.
+        </div>
+      </div>
+
+      <div class="workspace-grid-balanced">
+        <!-- Colonne gauche : Schémas anatomiques refondus -->
+        <div class="stack">
+          <div class="card" style="padding: 12px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
+              <span class="badge badge-blue" id="pathoTitleBadge">Référence : Disque intervertébral sain</span>
+              <label class="check-item" style="padding: 4px 9px; font-size: 0.78rem;" id="pathoCompareWrap">
+                <input type="checkbox" id="chkPathoCompare">
+                Comparer avec une situation saine
+              </label>
+            </div>
+            <div class="visual-stage stage-patho">
+              <svg id="pathoSvg" viewBox="0 0 560 390" width="100%" height="100%" role="img" aria-label="Schéma anatomique des pathologies de la colonne vertébrale"></svg>
+            </div>
+          </div>
+
+          <!-- Définition & mécanisme (Orange) + Prévention (Jaune) sous le schéma -->
+          <div class="box-orange">
+            <h3 class="box-title">Définition et mécanisme</h3>
+            <p class="box-text" id="pathoDefText"></p>
+          </div>
+          <div class="box-yellow">
+            <h3 class="box-title">Facteurs de risque et pistes de prévention</h3>
+            <p class="box-text" id="pathoPrevText"></p>
+          </div>
+        </div>
+
+        <!-- Colonne droite : Sélecteur + Curseur + 3 rubriques communes obligatoires -->
+        <div class="stack">
+          <div class="card stack">
+            <div>
+              <h2 class="control-group-title">Sélectionner une situation</h2>
+              <div class="btn-row" id="pathoButtons">
+                <button type="button" class="ctrl-btn ctrl-btn-sm active" data-patho="sain">Réf. Disque sain</button>
+                <button type="button" class="ctrl-btn ctrl-btn-sm" data-patho="lumbago">1. Lumbago</button>
+                <button type="button" class="ctrl-btn ctrl-btn-sm" data-patho="sciatique">2. Sciatique</button>
+                <button type="button" class="ctrl-btn ctrl-btn-sm" data-patho="tassement">3. Tassement discal</button>
+                <button type="button" class="ctrl-btn ctrl-btn-sm" data-patho="hernie">4. Hernie discale</button>
+              </div>
+            </div>
+
+            <div class="slider-block" id="pathoSliderBlock">
+              <div class="slider-header">
+                <label for="pathoSlider" id="pathoSliderLabel">Évolution illustrative</label>
+                <span class="slider-val" id="pathoSliderVal">Référence</span>
+              </div>
+              <input type="range" id="pathoSlider" min="0" max="100" value="75" step="1">
+              <div class="slider-scale">
+                <span id="pathoScaleMin">État sain</span>
+                <span id="pathoScaleMid">Intermédiaire</span>
+                <span id="pathoScaleMax">Atteinte marquée</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3 RUBRIQUES COMMUNES OBLIGATOIRES -->
+          <div class="card" style="padding: 12px;">
+            <h2 class="control-group-title" style="margin-bottom: 9px;">Repères cliniques pour comparer</h2>
+            <div class="clinical-trio">
+              <div class="clinical-card c-signes">
+                <h4 style="color: var(--blue-dark);">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                  Signes cliniques
+                </h4>
+                <p id="pathoSignesText"></p>
+              </div>
+              <div class="clinical-card c-fonct">
+                <h4 style="color: var(--orange-dark);">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                  Conséquences fonctionnelles
+                </h4>
+                <p id="pathoFonctText"></p>
+              </div>
+              <div class="clinical-card c-sequelles">
+                <h4 style="color: var(--yellow-dark);">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                  Complications et séquelles possibles
+                </h4>
+                <p id="pathoSequellesText"></p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Encadré spécifique distinction / note -->
+          <div class="box-green" id="pathoKeyNoteBox">
+            <h3 class="box-title" id="pathoKeyNoteTitle">Point clé à retenir</h3>
+            <p class="box-text" id="pathoKeyNoteText"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         ONGLET 4 : PORT DE CHARGES (CONSERVÉ INTÉGRALEMENT — SVG ARTICULÉ + GRAPHIQUE)
+         ===================================================================== -->
+    <section id="panel-charges" class="tab-panel" role="tabpanel" aria-label="Simulateur de port de charges">
+      <div class="instruction-banner">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>
+        </svg>
+        <div>
+          <strong>Consigne d'expérimentation :</strong> Modifiez la <strong>masse</strong>, l'<strong>éloignement</strong> de la charge et l'<strong>inclinaison du tronc</strong>. Observez l'adaptation du personnage, la distance horizontale au pivot lombaire et les deux courbes recalculées en temps réel.
+        </div>
+      </div>
+
+      <div class="workspace-grid-balanced">
+        <!-- Colonne gauche : Personnage SVG articulé + Graphique dynamique -->
+        <div class="stack">
+          <div class="card" style="padding: 12px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; flex-wrap: wrap; gap: 6px;">
+              <span class="badge badge-green">Posture de profil — Pivot lombaire (L5–S1)</span>
+              <span class="badge badge-blue" id="loadDistBadge">Distance d_charge : 55 cm</span>
+            </div>
+            <div class="visual-stage stage-load">
+              <svg id="loadSvg" viewBox="0 0 540 340" width="100%" height="100%" role="img" aria-label="Personnage humain de profil portant une charge"></svg>
+            </div>
+          </div>
+
+          <div class="card" style="padding: 12px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; flex-wrap: wrap; gap: 8px;">
+              <h2 class="control-group-title" style="margin: 0;">Effets mécaniques selon l'inclinaison (0° à 90°)</h2>
+              <div style="display: flex; gap: 12px; font-size: 0.76rem; font-weight: 700;">
+                <span style="color: var(--blue);">● Effet de la charge</span>
+                <span style="color: var(--green);">● Effet sur le dos</span>
+              </div>
+            </div>
+            <div class="visual-stage stage-chart">
+              <canvas id="chartCanvas" aria-label="Graphique dynamique en kilogrammes équivalents"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Colonne droite : Curseurs + 2 Indicateurs égaux + Avertissement -->
+        <div class="stack">
+          <div class="card stack">
+            <h2 class="control-group-title" style="margin-bottom: 0;">Paramètres de la manutention</h2>
+
+            <div class="slider-block">
+              <div class="slider-header">
+                <label for="sliderMass">Masse de la charge (m)</label>
+                <span class="slider-val" id="valMass">10 kg</span>
+              </div>
+              <input type="range" id="sliderMass" min="0" max="25" value="10" step="1">
+              <div class="slider-scale"><span>0 kg</span><span>12 kg</span><span>25 kg</span></div>
+            </div>
+
+            <div class="slider-block">
+              <div class="slider-header">
+                <label for="sliderDist">Éloignement par rapport aux épaules (e)</label>
+                <span class="slider-val" id="valDist">10 cm</span>
+              </div>
+              <input type="range" id="sliderDist" min="0" max="40" value="10" step="1">
+              <div class="slider-scale"><span>0 cm (près)</span><span>20 cm</span><span>40 cm (bras tendus)</span></div>
+            </div>
+
+            <div class="slider-block">
+              <div class="slider-header">
+                <label for="sliderAngle">Inclinaison du tronc (θ)</label>
+                <span class="slider-val" id="valAngle">30°</span>
+              </div>
+              <input type="range" id="sliderAngle" min="0" max="90" value="30" step="1">
+              <div class="slider-scale"><span>0° (dos droit)</span><span>45°</span><span>90° (horizontal)</span></div>
+            </div>
+
+            <div class="btn-row">
+              <button type="button" class="ctrl-btn ctrl-btn-sm" id="btnPresetGood">Posture économe (0°, 0 cm)</button>
+              <button type="button" class="ctrl-btn ctrl-btn-sm" id="btnPresetRisk">Dos penché (60°, 25 cm)</button>
+            </div>
+          </div>
+
+          <!-- DEUX INDICATEURS D'IMPORTANCE ET TAILLE STRICTEMENT IDENTIQUES -->
+          <div class="kpi-grid">
+            <div class="kpi-card kpi-card-blue" aria-live="polite">
+              <h3 class="kpi-label">Effet de la charge</h3>
+              <div class="kpi-value" id="kpiCharge">27,5 kg éq.</div>
+              <p class="kpi-sub">Effet de levier de l'objet seul</p>
+            </div>
+
+            <div class="kpi-card kpi-card-green" aria-live="polite">
+              <h3 class="kpi-label">Effet sur le dos</h3>
+              <div class="kpi-value" id="kpiDos">50,3 kg éq.</div>
+              <p class="kpi-sub">Charge + poids du haut du corps</p>
+            </div>
+          </div>
+
+          <div class="box-orange">
+            <h3 class="box-title">Comprendre les « kilogrammes équivalents »</h3>
+            <p class="box-text">
+              La <strong>masse réelle</strong> de la charge ne change jamais (<strong id="explainRealMass">10 kg</strong>). C'est son <strong>effet mécanique (bras de levier)</strong> qui augmente quand on éloigne l'objet ou qu'on penche le tronc. Les résultats comparent cet effort à une charge placée à la distance de référence <strong>d_ref = 20 cm</strong> du pivot lombaire.
+            </p>
+          </div>
+
+          <div class="box-yellow">
+            <h3 class="box-title">Avertissement pédagogique</h3>
+            <p class="box-text">
+              <strong>Simulation réalisée à des fins pédagogiques. Les valeurs sont issues d'un modèle simplifié et ne correspondent pas à une mesure réelle des contraintes ou de la compression des disques intervertébraux.</strong>
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <details class="teacher-details">
+        <summary>Pour l'enseignant : modèle de calcul</summary>
+        <div class="teacher-content">
+          <p><strong>Principe :</strong> Modèle biomécanique statique 2D simplifié fondé sur le principe des <em>moments de force</em> autour du pivot lombaire (L5–S1). Les moments sont divisés par la distance de référence <code>d_ref = 0,20 m</code> afin d'être exprimés en <strong>kilogrammes équivalents (kg éq.)</strong>, plus parlants que des N·m pour des élèves de lycée professionnel.</p>
+          <ul>
+            <li>Distance de référence (dos droit θ = 0°, charge collée au corps e = 0) : <code>d_ref = 0,20 m</code></li>
+            <li>Longueur conventionnelle du tronc (pivot L5–S1 → axe des épaules) : <code>L_tronc = 0,50 m</code></li>
+            <li>Masse estimée de la partie supérieure du corps (tête + tronc + membres supérieurs) : <code>M_haut = 35 kg</code></li>
+            <li>Distance pivot lombaire → centre de gravité du haut du corps : <code>L_CG = 0,26 m</code></li>
+          </ul>
+          <div class="formula-box">
+            d_charge = 0,20 + 0,50 × sin(θ) + e   (e en mètres, θ en radians)<br>
+            Effet de la charge (kg éq.) = m × (d_charge / 0,20)<br>
+            Effet sur le dos (kg éq.)   = m × (d_charge / 0,20) + 35 × (0,26 × sin(θ) / 0,20)
+          </div>
+          <p><strong>Limites :</strong> Modèle statique dans le plan sagittal uniquement (exclut les accélérations, la torsion du tronc, la pression intra-abdominale, les variations morphologiques individuelles et le bras de levier interne réel des muscles érecteurs). Il sert uniquement à comparer l'influence relative des paramètres et ne constitue ni une mesure de compression discale, ni un seuil de sécurité.</p>
+        </div>
+      </details>
+    </section>
+
+  </main>
+
+  <!-- =======================================================================
+       PIED DE PAGE : SOURCES ET RÉFÉRENCES VÉRIFIÉES
+       ======================================================================= -->
+  <footer class="sources-section" id="sources-section">
+    <div class="card">
+      <h2 class="control-group-title" style="font-size: 0.92rem; margin-bottom: 8px;">Sources et références scientifiques</h2>
+      <p class="box-text" style="margin-bottom: 8px;">
+        <strong>Connaissances établies vs simplifications pédagogiques :</strong> Les notions anatomiques, définitions médicales et principes de prévention reposent sur les ressources institutionnelles suivantes. Les représentations graphiques interactives et le simulateur biomécanique sont des simplifications conçues pour l'enseignement de la PSE.
+      </p>
+      <ul class="sources-list" id="sourcesListFooter">
+        <li><a href="https://www.inrs.fr/risques/manutentions-manuelles/ce-qu-il-faut-retenir.html" target="_blank" rel="noopener noreferrer">INRS – Manutentions manuelles : ce qu'il faut retenir</a></li>
+        <li><a href="https://www.inrs.fr/risques/lombalgies/ce-qu-il-faut-retenir.html" target="_blank" rel="noopener noreferrer">INRS – Lombalgies : ce qu'il faut retenir</a></li>
+        <li><a href="https://www.ameli.fr/assure/sante/themes/lombalgie-aigue/comprendre-lombalgie" target="_blank" rel="noopener noreferrer">Assurance Maladie (ameli.fr) – Lombalgie aiguë / lumbago : comprendre</a></li>
+        <li><a href="https://www.ameli.fr/assure/sante/themes/sciatique/comprendre-sciatique" target="_blank" rel="noopener noreferrer">Assurance Maladie (ameli.fr) – Sciatique : comprendre</a></li>
+        <li><a href="https://www.ameli.fr/assure/sante/themes/scoliose/comprendre-scoliose" target="_blank" rel="noopener noreferrer">Assurance Maladie (ameli.fr) – Scoliose : comprendre</a></li>
+        <li><a href="https://www.inserm.fr/dossier/mal-de-dos/" target="_blank" rel="noopener noreferrer">Inserm – Dossier d'information : Mal de dos / lombalgies</a></li>
+        <li><a href="https://www.msdmanuals.com/fr/accueil/troubles-osseux-articulaires-et-musculaires/douleurs-lombaires-et-cervicales/douleur-lombaire" target="_blank" rel="noopener noreferrer">Manuels MSD (grand public) – Douleur lombaire et hernie discale</a></li>
+        <li><a href="https://www.msdmanuals.com/fr/accueil/probl%C3%A8mes-de-sant%C3%A9-infantiles/troubles-osseux-chez-l-enfant/cyphose" target="_blank" rel="noopener noreferrer">Manuels MSD (grand public) – Cyphose</a></li>
+      </ul>
+      <p style="margin: 10px 0 0; font-size: 0.76rem; color: var(--text-muted);">
+        Application autonome hors ligne • Zéro collecte de données personnelles • Conception universelle des apprentissages (CUA).
+      </p>
+    </div>
+  </footer>
+
+  <!-- Modale Sources & Références -->
+  <div class="modal-backdrop" id="sourcesModal" role="dialog" aria-modal="true" aria-labelledby="sourcesModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="sourcesModalTitle" style="margin: 0; font-size: 1.02rem; color: var(--blue-dark);">Sources et références scientifiques</h2>
+        <button type="button" class="modal-close" id="closeSourcesBtn" aria-label="Fermer">Fermer ✕</button>
+      </div>
+      <div class="box-yellow" style="margin-bottom: 10px;">
+        <p class="box-text">
+          Les informations scientifiques proviennent des organismes institutionnels ci-dessous. Les schémas interactifs, curseurs et calculs biomécaniques sont des simplifications pédagogiques destinées à la classe de PSE.
+        </p>
+      </div>
+      <ul class="sources-list" id="sourcesListModal"></ul>
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       SCRIPT COMPLET AUTONOME (ZÉRO DÉPENDANCE EXTERNE)
+       ======================================================================= -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* =====================================================================
+         UTILITAIRES CANVAS & SVG
+         ===================================================================== */
+      function setupCanvas(canvas) {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(260, Math.floor(rect.width));
+        const h = Math.max(200, Math.floor(rect.height));
+        if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+          canvas.width = Math.floor(w * dpr);
+          canvas.height = Math.floor(h * dpr);
+        }
+        const ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { ctx, w, h };
+      }
+
+      function drawRoundedRect(ctx, x, y, w, h, r) {
+        const rad = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + rad, y);
+        ctx.arcTo(x + w, y, x + w, y + h, rad);
+        ctx.arcTo(x + w, y + h, x, y + h, rad);
+        ctx.arcTo(x, y + h, x, y, rad);
+        ctx.arcTo(x, y, x + w, y, rad);
+        ctx.closePath();
+      }
+
+      function drawCallout(ctx, targetX, targetY, boxX, boxY, text, accentColor, alignRight) {
+        ctx.save();
+        ctx.font = 'bold 11.5px Verdana, system-ui, sans-serif';
+        const padX = 8;
+        const textW = ctx.measureText(text).width;
+        const boxW = textW + padX * 2;
+        const boxH = 23;
+        const bx = alignRight ? boxX - boxW : boxX;
+        const by = boxY - boxH / 2;
+        const anchorX = alignRight ? bx + boxW : bx;
+
+        ctx.beginPath();
+        ctx.moveTo(anchorX, boxY);
+        ctx.lineTo(anchorX + (targetX - anchorX) * 0.45, boxY);
+        ctx.lineTo(targetX, targetY);
+        ctx.strokeStyle = accentColor || '#1e293b';
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(targetX, targetY, 3.8, 0, Math.PI * 2);
+        ctx.fillStyle = accentColor || '#1e293b';
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+
+        drawRoundedRect(ctx, bx, by, boxW, boxH, 6);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
+        ctx.fill();
+        ctx.strokeStyle = accentColor || '#1e293b';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.fillStyle = '#0f172a';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, bx + padX, boxY + 0.5);
+        ctx.restore();
+      }
+
+      /* =====================================================================
+         NAVIGATION PAR ONGLETS & MODALE SOURCES
+         ===================================================================== */
+      const tabButtons = document.querySelectorAll('.tab-btn');
+      const tabPanels = document.querySelectorAll('.tab-panel');
+      let activeTab = 'anatomie';
+
+      function switchTab(tabId) {
+        activeTab = tabId;
+        tabButtons.forEach(btn => {
+          const isMatch = btn.dataset.tab === tabId;
+          btn.classList.toggle('active', isMatch);
+          btn.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+        });
+        tabPanels.forEach(panel => {
+          panel.classList.toggle('active', panel.id === 'panel-' + tabId);
+        });
+        requestAnimationFrame(() => {
+          if (tabId === 'anatomie') renderAnatomy();
+          if (tabId === 'deformations') renderDeformations();
+          if (tabId === 'pathologies') renderPathologies();
+          if (tabId === 'charges') {
+            renderLoadScene();
+            renderLoadChart();
+          }
+        });
+      }
+
+      tabButtons.forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+
+      // Modale Sources
+      const sourcesModal = document.getElementById('sourcesModal');
+      document.getElementById('sourcesListModal').innerHTML = document.getElementById('sourcesListFooter').innerHTML;
+      document.getElementById('openSourcesBtn').addEventListener('click', () => sourcesModal.classList.add('open'));
+      document.getElementById('closeSourcesBtn').addEventListener('click', () => sourcesModal.classList.remove('open'));
+      sourcesModal.addEventListener('click', (e) => { if (e.target === sourcesModal) sourcesModal.classList.remove('open'); });
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && sourcesModal.classList.contains('open')) sourcesModal.classList.remove('open');
+      });
+
+      /* =====================================================================
+         ONGLET 1 : ANATOMIE — MOTEUR 3D REFONDU + VUE DE DESSUS THORACIQUE
+         ===================================================================== */
+      const REGION_COLORS = {
+        cervical: '#2b8cbe',
+        thoracic: '#2ca25f',
+        lumbar:   '#e67e22',
+        sacrum:   '#7b5ea7',
+        coccyx:   '#b04a7d'
+      };
+
+      const REGION_STROKES = {
+        cervical: '#1c5d80',
+        thoracic: '#1a6b3d',
+        lumbar:   '#a3540f',
+        sacrum:   '#4f3b6e',
+        coccyx:   '#752d50'
+      };
+
+      const REGION_INFO = {
+        all: {
+          title: 'Vue générale de la colonne vertébrale',
+          text: 'La colonne vertébrale s\'étend de la base du crâne jusqu\'au bassin. Elle comprend 24 vertèbres mobiles (7 cervicales, 12 thoraciques, 5 lombaires) prolongées par le sacrum et le coccyx (incurvé vers l\'avant). Elle soutient le tronc et protège la moelle épinière.'
+        },
+        cervical: {
+          title: 'Région cervicale — 7 vertèbres (C1 à C7)',
+          text: 'Débutant exactement sous la base du crâne (occiput), les vertèbres cervicales sont fines et très mobiles pour orienter la tête. Leurs apophyses épineuses sont courtes, sauf C7 (vertèbre proéminente) facilement palpable à la base du cou.'
+        },
+        thoracic: {
+          title: 'Région thoracique — 12 vertèbres (T1 à T12)',
+          text: 'Situées dans le haut et le milieu du dos, elles s\'articulent avec les côtes. Leurs apophyses transverses sont bien marquées et leurs apophyses épineuses, longues et inclinées vers le bas, se chevauchent comme des tuiles pour protéger le canal vertébral.'
+        },
+        lumbar: {
+          title: 'Région lombaire — 5 vertèbres (L1 à L5)',
+          text: 'Situées dans le bas du dos, ce sont les vertèbres les plus massives et les plus larges afin de supporter le poids du haut du corps. Leurs apophyses épineuses sont épaisses et horizontales. La moelle épinière s\'y termine en L1–L2 et laisse place à la queue de cheval.'
+        },
+        sacrum: {
+          title: 'Sacrum — 5 vertèbres soudées (S1 à S5)',
+          text: 'Os triangulaire solide enchâssé dans le bassin, le sacrum relie la colonne vertébrale aux os iliaques. Il transmet les charges du tronc vers les membres inférieurs et protège les racines nerveuses sacrées.'
+        },
+        coccyx: {
+          title: 'Coccyx — 3 à 5 vertèbres soudées',
+          text: 'Petit os terminal situé tout en bas du bassin, sous le sacrum. Il est naturellement incurvé vers l\'avant (vers le petit bassin) et sert de point d\'attache à des ligaments et muscles du périnée.'
+        }
+      };
+
+      // --- BASCULE VUE 3D / VUE DE DESSUS THORACIQUE ---
+      const btnSub3D = document.getElementById('btnSub3D');
+      const btnSubTop = document.getElementById('btnSubTop');
+      const anatomyStage3D = document.getElementById('anatomyStage3D');
+      const anatomyStageTop = document.getElementById('anatomyStageTop');
+      const controls3DCard = document.getElementById('controls3DCard');
+      const controlsTopCard = document.getElementById('controlsTopCard');
+
+      btnSub3D.addEventListener('click', () => {
+        btnSub3D.classList.add('active');
+        btnSubTop.classList.remove('active');
+        anatomyStage3D.style.display = 'block';
+        anatomyStageTop.style.display = 'none';
+        controls3DCard.style.display = 'flex';
+        controlsTopCard.style.display = 'none';
+        renderAnatomy();
+      });
+
+      btnSubTop.addEventListener('click', () => {
+        btnSubTop.classList.add('active');
+        btnSub3D.classList.remove('active');
+        anatomyStage3D.style.display = 'none';
+        anatomyStageTop.style.display = 'flex';
+        controls3DCard.style.display = 'none';
+        controlsTopCard.style.display = 'flex';
+      });
+
+      // --- INTERACTIVITÉ VUE DE DESSUS VERTÈBRE THORACIQUE ---
+      const TOP_PART_INFO = {
+        moelle: {
+          title: 'Moelle épinière (protégée au centre)',
+          desc: 'Cordon nerveux fragile entouré par les méninges. Elle comprend la substance blanche (périphérie) et la substance grise en forme de papillon (centre). Elle transmet les messages nerveux entre le cerveau et le reste du corps.'
+        },
+        canal: {
+          title: 'Canal vertébral (foramen vertébral)',
+          desc: 'Ouverture centrale délimitée par le corps vertébral à l\'avant et l\'arc osseux (pédicules + lames) à l\'arrière. L\'empilement des vertèbres forme un véritable tunnel osseux protecteur autour de la moelle épinière.'
+        },
+        corps: {
+          title: 'Corps vertébral (partie antérieure)',
+          desc: 'Partie cylindrique et résistante située vers l\'avant (côté ventre). Il supporte l\'essentiel du poids du corps et s\'articule avec les disques intervertébraux au-dessus et au-dessous.'
+        },
+        pedicules: {
+          title: 'Pédicules vertébraux',
+          desc: 'Deux ponts osseux courts et solides qui relient le corps vertébral à l\'arc postérieur. Entre deux pédicules superposés se forme l\'orifice (foramen intervertébral) par lequel sortent les racines nerveuses.'
+        },
+        lames: {
+          title: 'Lames vertébrales (bouclier postérieur)',
+          desc: 'Deux plaques osseuses qui ferment l\'arrière du canal vertébral et se rejoignent sur l\'apophyse épineuse. Elles forment un bouclier osseux qui masque et protège la moelle épinière côté dos.'
+        },
+        transverses: {
+          title: 'Apophyses (processus) transverses',
+          desc: 'Saillies osseuses dirigées latéralement et légèrement vers l\'arrière. En région thoracique, elles s\'articulent avec les côtes et servent de bras de levier aux muscles du dos.'
+        },
+        epineuse: {
+          title: 'Apophyse (processus) épineuse',
+          desc: 'Pointe osseuse dirigée vers l\'arrière (et inclinée vers le bas en thoracique). C\'est la partie que l\'on sent sous la peau au milieu du dos ; elle sert d\'attache aux ligaments et muscles.'
+        },
+        facettes: {
+          title: 'Facettes articulaires',
+          desc: 'Petites surfaces cartilagineuses qui guident et limitent les mouvements entre deux vertèbres voisines pour assurer la stabilité de la colonne.'
+        },
+        racines: {
+          title: 'Racines nerveuses et nerf rachidien',
+          desc: 'À chaque étage, une racine antérieure (motrice) et une racine postérieure (sensitive, avec son ganglion) sortent de la moelle épinière et fusionnent pour former un nerf rachidien.'
+        }
+      };
+
+      function selectTopPart(partId) {
+        const info = TOP_PART_INFO[partId] || TOP_PART_INFO.moelle;
+        document.getElementById('topPartTitle').textContent = info.title;
+        document.getElementById('topPartDesc').textContent = info.desc;
+        document.querySelectorAll('#topViewButtons .ctrl-btn').forEach(b => {
+          b.classList.toggle('active', b.dataset.part === partId);
+        });
+        document.querySelectorAll('#thoracicTopSvg .tv-part').forEach(el => {
+          el.classList.toggle('selected', el.dataset.part === partId);
+        });
+      }
+
+      document.querySelectorAll('#topViewButtons .ctrl-btn').forEach(btn => {
+        btn.addEventListener('click', () => selectTopPart(btn.dataset.part));
+      });
+      document.querySelectorAll('#thoracicTopSvg .tv-part').forEach(el => {
+        el.addEventListener('click', () => selectTopPart(el.dataset.part));
+        el.addEventListener('mouseenter', () => selectTopPart(el.dataset.part));
+      });
+      selectTopPart('moelle');
+
+      // --- CONSTRUCTION ANATOMIQUE 3D CORRIGÉE (PROPORTIONS + SILHOUETTE SOLIDAIRE) ---
+      // Repère 3D unifié :
+      //   y = -210 (sommet crâne) à +210 (haut cuisses)
+      //   z > 0 = AVANT (ventre/visage), z < 0 = ARRIÈRE (dos/occiput)
+      //   x > 0 = droite anatomique, x < 0 = gauche
+      // Base du crâne (occiput) vers y = -132 -> C1 démarre juste en dessous à y = -124
+      // Bassin de y = +82 à +165 -> Sacrum de y = +93 à +129, Coccyx de +134 à +145 (incurvé vers l'AVANT)
+      function buildRealisticSpine() {
+        const list = [];
+
+        // 7 Cervicales (C1 à C7) : y = -124 à -78 (positionnées dans l'axe du cou, apophyses dans la nuque)
+        for (let i = 0; i < 7; i++) {
+          const t = i / 6;
+          const y = -124 + i * 7.6;
+          const z = 2.0 + Math.sin(t * Math.PI) * 5.0; // Lordose cervicale douce, décalée vers l'avant
+          const spinLen = i === 0 ? 2.5 : (i === 6 ? 8.5 : 4.5 + i * 0.45); // C7 proéminente mais dans le contour
+          list.push({
+            id: 'C' + (i + 1), region: 'cervical',
+            y, z,
+            bodyW: 6.2 + i * 0.3, bodyD: 5.2 + i * 0.22, bodyH: 4.5,
+            transW: 9.5 + i * 0.45,
+            spinLen, spinDrop: i === 6 ? 1.8 : 2.8, spinThick: 2.1
+          });
+        }
+
+        // 12 Thoraciques (T1 à T12) : y = -68 à +26 (épousent la courbure dorsale sans dépasser le dos)
+        for (let i = 0; i < 12; i++) {
+          const t = i / 11;
+          const y = -68 + i * 8.5;
+          const z = -1.5 - Math.sin(t * Math.PI) * 14.5; // Cyphose thoracique centrée dans le tronc
+          list.push({
+            id: 'T' + (i + 1), region: 'thoracic',
+            y, z,
+            bodyW: 7.8 + i * 0.32, bodyD: 6.8 + i * 0.3, bodyH: 5.4,
+            transW: 14.5 - Math.abs(t - 0.35) * 3.0,
+            spinLen: 9.5 + Math.sin(t * Math.PI) * 2.5,
+            spinDrop: 6.8 + Math.sin(t * Math.PI) * 3.2, // Inclinées en tuiles, dans le contour du dos
+            spinThick: 2.4
+          });
+        }
+
+        // 5 Lombaires (L1 à L5) : y = +36 à +82 (massives, bien logées dans le creux lombaire)
+        for (let i = 0; i < 5; i++) {
+          const t = i / 4;
+          const y = 36 + i * 11.4;
+          const z = 1.5 + Math.sin(t * Math.PI) * 10.5;
+          list.push({
+            id: 'L' + (i + 1), region: 'lumbar',
+            y, z,
+            bodyW: 11.4 + i * 0.45, bodyD: 9.8 + i * 0.3, bodyH: 7.0,
+            transW: 18.0 + (i === 2 ? 2.0 : 0),
+            spinLen: 9.5,
+            spinDrop: 1.2, // Horizontales et épaisses
+            spinThick: 4.0
+          });
+        }
+
+        // Sacrum (5 vertèbres soudées, 4 segments coniques) : y = +93 à +129 (bien remonté dans le bassin)
+        for (let i = 0; i < 4; i++) {
+          const t = i / 3;
+          const y = 93 + i * 11.2;
+          const z = -2.0 - Math.sin(t * Math.PI * 0.85) * 12.5;
+          list.push({
+            id: 'S' + (i + 1), region: 'sacrum',
+            y, z,
+            bodyW: 16.5 - i * 3.2, bodyD: 8.2 - i * 1.3, bodyH: 9.0,
+            transW: 19.5 - i * 3.8,
+            spinLen: 4.5 - i * 0.8, spinDrop: 1.6, spinThick: 2.6
+          });
+        }
+
+        // Coccyx (incurvé NETTEMENT vers l'AVANT : z augmente vers +z)
+        list.push({
+          id: 'Co1', region: 'coccyx',
+          y: 134, z: -7.5,
+          bodyW: 5.0, bodyD: 4.2, bodyH: 4.2,
+          transW: 5.2, spinLen: 1.5, spinDrop: 0, spinThick: 1.6
+        });
+        list.push({
+          id: 'Co2', region: 'coccyx',
+          y: 140, z: -3.0,
+          bodyW: 3.6, bodyD: 3.2, bodyH: 3.8,
+          transW: 3.6, spinLen: 0.8, spinDrop: 0, spinThick: 1.2
+        });
+        list.push({
+          id: 'Co3', region: 'coccyx',
+          y: 145, z: 1.5, // Pointe nettement vers l'avant (+z)
+          bodyW: 2.4, bodyD: 2.4, bodyH: 3.2,
+          transW: 2.4, spinLen: 0, spinDrop: 0, spinThick: 1
+        });
+
+        return list;
+      }
+
+      const SPINE_3D = buildRealisticSpine();
+
+      // Tranches 3D de la silhouette humaine (dans le MÊME repère x, y, z)
+      // Chaque tranche est une ellipse horizontale : { y, rx (demi-largeur), zFront (+z avant), zBack (-z dos) }
+      // Le dos épouse les courbures : occiput, creux cervical, galbe thoracique, creux lombaire, galbe fessier
+      const BODY_SLICES = [
+        // Crâne & visage (au-dessus de C1 qui est à y = -126)
+        { y: -206, rx: 14, zF: 18, zB: -16 },
+        { y: -194, rx: 28, zF: 36, zB: -34 },
+        { y: -175, rx: 32, zF: 43, zB: -38 }, // Front / occiput
+        { y: -154, rx: 29, zF: 44, zB: -34 }, // Nez / bas crâne
+        { y: -136, rx: 22, zF: 35, zB: -22 }, // Menton / base du crâne (au-dessus de C1)
+        // Cou (C1-C7 : y = -126 à -78)
+        { y: -124, rx: 18, zF: 18, zB: -22 },
+        { y: -102, rx: 18, zF: 18, zB: -20 }, // Creux nuque
+        { y: -82,  rx: 24, zF: 23, zB: -26 }, // Base du cou / C7
+        // Épaules & Cage thoracique (T1-T12 : y = -69 à +28)
+        { y: -66,  rx: 74, zF: 36, zB: -38 }, // Épaules
+        { y: -42,  rx: 70, zF: 46, zB: -47 }, // Haut poitrine / galbe thoracique
+        { y: -12,  rx: 60, zF: 49, zB: -49 }, // Poitrine / sommet cyphose
+        { y: 18,   rx: 52, zF: 43, zB: -40 }, // Bas côtes
+        // Taille & Région lombaire (L1-L5 : y = +38 à +85)
+        { y: 46,   rx: 46, zF: 41, zB: -29 }, // Taille / creux lombaire
+        { y: 74,   rx: 52, zF: 44, zB: -31 }, // Crête iliaque
+        // Bassin & Fesses (Sacrum/Coccyx : y = +96 à +150)
+        { y: 102,  rx: 62, zF: 44, zB: -46 }, // Haut bassin / début fesses
+        { y: 132,  rx: 64, zF: 38, zB: -53 }, // Galbe fessier (enveloppe bien sacrum & coccyx)
+        { y: 158,  rx: 58, zF: 34, zB: -45 }, // Pli sous-fessier
+        // Haut des cuisses
+        { y: 185,  rx: 52, zF: 30, zB: -34 },
+        { y: 206,  rx: 46, zF: 26, zB: -30 }
+      ];
+
+      // Cibles de zoom automatique par région
+      const REGION_CAMERA = {
+        all:      { zoom: 1.0,  panY: 0 },
+        cervical: { zoom: 2.15, panY: 220 },
+        thoracic: { zoom: 1.65, panY: 36 },
+        lumbar:   { zoom: 2.10, panY: -128 },
+        sacrum:   { zoom: 2.25, panY: -255 },
+        coccyx:   { zoom: 2.60, panY: -370 }
+      };
+
+      const anatomyCanvas = document.getElementById('anatomyCanvas');
+      const anatomyAnglePill = document.getElementById('anatomyAnglePill');
+      const anatomyHintPill = document.getElementById('anatomyHintPill');
+
+      const st3D = {
+        yaw: Math.PI / 2,    // Profil par défaut
+        pitch: 0.03,
+        zoom: 1.0,
+        panX: 0,
+        panY: 0,
+        // Cibles pour l'animation fluide du zoom automatique
+        targetZoom: 1.0,
+        targetPanX: 0,
+        targetPanY: 0,
+        animating: false,
+        panMode: false,
+        selectedRegion: 'all',
+        showSilhouette: true,
+        showDiscs: true,
+        showCord: true,
+        showLabels: true,
+        xrayMode: false,
+        dragging: false,
+        lastX: 0,
+        lastY: 0,
+        movedDist: 0,
+        hitZones: []
+      };
+
+      function project3D(x, y, z, cx, cy, scale) {
+        const cosY = Math.cos(st3D.yaw);
+        const sinY = Math.sin(st3D.yaw);
+        const cosP = Math.cos(st3D.pitch);
+        const sinP = Math.sin(st3D.pitch);
+
+        const x1 = x * cosY + z * sinY;
+        const z1 = -x * sinY + z * cosY;
+        const y2 = y * cosP - z1 * sinP;
+        const z2 = y * sinP + z1 * cosP;
+
+        const persp = 1100 / (1100 - z2);
+        return {
+          sx: cx + (x1 * scale * persp) + st3D.panX,
+          sy: cy + (y2 * scale * persp) + st3D.panY,
+          depth: z2,
+          persp
+        };
+      }
+
+      // Dessine la silhouette humaine 3D 100 % solidaire (enveloppe extrême gauche/droite calculée par rotation réelle)
+      function drawSolidarySilhouette3D(ctx, cx, cy, scale) {
+        if (!st3D.showSilhouette) return;
+        const leftPts = [];
+        const rightPts = [];
+        const samples = 20;
+
+        BODY_SLICES.forEach(sl => {
+          const zc = (sl.zF + sl.zB) * 0.5;
+          const rz = (sl.zF - sl.zB) * 0.5;
+          let minP = null;
+          let maxP = null;
+          for (let k = 0; k < samples; k++) {
+            const a = (k / samples) * Math.PI * 2;
+            const px = Math.cos(a) * sl.rx;
+            const pz = zc + Math.sin(a) * rz;
+            const pr = project3D(px, sl.y, pz, cx, cy, scale);
+            if (!minP || pr.sx < minP.sx) minP = pr;
+            if (!maxP || pr.sx > maxP.sx) maxP = pr;
+          }
+          leftPts.push(minP);
+          rightPts.push(maxP);
+        });
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(leftPts[0].sx, leftPts[0].sy);
+        for (let i = 1; i < leftPts.length; i++) {
+          const prev = leftPts[i - 1];
+          const curr = leftPts[i];
+          ctx.quadraticCurveTo(prev.sx, prev.sy, (prev.sx + curr.sx) / 2, (prev.sy + curr.sy) / 2);
+        }
+        ctx.lineTo(leftPts[leftPts.length - 1].sx, leftPts[leftPts.length - 1].sy);
+        ctx.lineTo(rightPts[rightPts.length - 1].sx, rightPts[rightPts.length - 1].sy);
+        for (let i = rightPts.length - 2; i >= 0; i--) {
+          const prev = rightPts[i + 1];
+          const curr = rightPts[i];
+          ctx.quadraticCurveTo(prev.sx, prev.sy, (prev.sx + curr.sx) / 2, (prev.sy + curr.sy) / 2);
+        }
+        ctx.lineTo(rightPts[0].sx, rightPts[0].sy);
+        ctx.closePath();
+
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.14)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(71, 85, 105, 0.34)';
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+
+        // Ligne discrète de séparation des cuisses en bas (visible en vue face/dos)
+        const faceFactor = Math.abs(Math.cos(st3D.yaw));
+        if (faceFactor > 0.35) {
+          const pCrotch = project3D(0, 162, 0, cx, cy, scale);
+          const pBot = project3D(0, 206, 0, cx, cy, scale);
+          ctx.beginPath();
+          ctx.moveTo(pCrotch.sx, pCrotch.sy);
+          ctx.lineTo(pBot.sx, pBot.sy);
+          ctx.strokeStyle = `rgba(71, 85, 105, ${0.32 * faceFactor})`;
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Helper pour dessiner un segment 3D épais (pédicule, lame, apophyse)
+      function pushTube(drawList, p1, p2, thickness, fillColor, strokeColor, alpha, depthBias) {
+        drawList.push({
+          depth: (p1.depth + p2.depth) * 0.5 + (depthBias || 0),
+          draw: (ctx) => {
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            ctx.lineCap = 'round';
+            if (strokeColor) {
+              ctx.beginPath();
+              ctx.moveTo(p1.sx, p1.sy);
+              ctx.lineTo(p2.sx, p2.sy);
+              ctx.strokeStyle = strokeColor;
+              ctx.lineWidth = thickness + 2;
+              ctx.stroke();
+            }
+            ctx.beginPath();
+            ctx.moveTo(p1.sx, p1.sy);
+            ctx.lineTo(p2.sx, p2.sy);
+            ctx.strokeStyle = fillColor;
+            ctx.lineWidth = thickness;
+            ctx.stroke();
+            ctx.restore();
+          }
+        });
+      }
+
+      function renderAnatomy() {
+        const { ctx, w, h } = setupCanvas(anatomyCanvas);
+        ctx.clearRect(0, 0, w, h);
+
+        const cx = w * 0.5;
+        const cy = h * 0.5;
+        const baseScale = Math.min(w, h) / 455;
+        const scale = baseScale * st3D.zoom;
+
+        // 1. Silhouette humaine 3D 100 % solidaire en arrière-plan
+        drawSolidarySilhouette3D(ctx, cx, cy, scale);
+
+        const drawList = [];
+        st3D.hitZones = [];
+        const sel = st3D.selectedRegion;
+        const boneOpacity = st3D.xrayMode ? 0.36 : 1.0;
+
+        const callouts = { vertebra: null, disc: null, cord: null, nerve: null };
+
+        // 2. MOELLE ÉPINIÈRE (C1 -> L1/L2) ET QUEUE DE CHEVAL (L2 -> Sacrum)
+        // Placée strictement À L'INTÉRIEUR du canal vertébral (entre corps vertébral et lames/épineuses)
+        if (st3D.showCord) {
+          // Moelle épinière : indices 0 (C1) à 20 (L2, cône médullaire)
+          for (let i = 0; i < 20; i++) {
+            const v1 = SPINE_3D[i];
+            const v2 = SPINE_3D[i + 1];
+            const cz1 = v1.z - v1.bodyD - 2.2;
+            const cz2 = v2.z - v2.bodyD - 2.2;
+            const p1 = project3D(0, v1.y, cz1, cx, cy, scale);
+            const p2 = project3D(0, v2.y, cz2, cx, cy, scale);
+            const isDim = sel !== 'all' && v1.region !== sel;
+            const alpha = isDim ? 0.35 : 1.0;
+            const rad = (i >= 18 ? 2.4 : 3.6) * scale * p1.persp;
+
+            if ((sel === 'cervical' && i === 3) || (sel === 'thoracic' && i === 12)) {
+              callouts.cord = { x: p1.sx, y: p1.sy, label: 'Canal / Moelle épinière' };
+            }
+            pushTube(drawList, p1, p2, rad, '#eab308', '#a16207', alpha, 0);
+          }
+
+          // Queue de cheval : filaments nerveux de L1-L2 (idx 19) jusqu'au sacrum (idx 26)
+          [-2.0, 0, 2.0].forEach(offX => {
+            for (let i = 19; i < 26; i++) {
+              const v1 = SPINE_3D[i];
+              const v2 = SPINE_3D[i + 1];
+              const cz1 = v1.z - v1.bodyD - 2.0;
+              const cz2 = v2.z - v2.bodyD - 2.0;
+              const p1 = project3D(offX, v1.y, cz1, cx, cy, scale);
+              const p2 = project3D(offX * 0.8, v2.y, cz2, cx, cy, scale);
+              const isDim = sel !== 'all' && v1.region !== sel;
+              if (offX === 0 && ((sel === 'lumbar' && i === 21) || (sel === 'sacrum' && i === 25))) {
+                callouts.cord = { x: p1.sx, y: p1.sy, label: 'Queue de cheval' };
+              }
+              pushTube(drawList, p1, p2, Math.max(1.1, 1.5 * scale), '#eab308', null, isDim ? 0.3 : 0.95, 0);
+            }
+          });
+
+          // Racines nerveuses sortant latéralement par les foramens intervertébraux
+          for (let i = 0; i < 26; i++) {
+            const v = SPINE_3D[i];
+            const isDim = sel !== 'all' && v.region !== sel;
+            const cz = v.z - v.bodyD - 2.1;
+            [-1, 1].forEach(side => {
+              const pStart = project3D(side * 2.0, v.y + 1.8, cz, cx, cy, scale);
+              const pMid = project3D(side * (v.bodyW + 2.2), v.y + 4.0, cz, cx, cy, scale);
+              const pEnd = project3D(side * (v.transW + 4.5), v.y + 8.0, cz - 1.5, cx, cy, scale);
+
+              if (side === 1 && (
+                (sel === 'cervical' && i === 4) ||
+                (sel === 'thoracic' && i === 13) ||
+                (sel === 'lumbar' && i === 22) ||
+                (sel === 'sacrum' && i === 25)
+              )) {
+                callouts.nerve = { x: pEnd.sx, y: pEnd.sy, label: 'Racine nerveuse' };
+              }
+
+              drawList.push({
+                depth: (pStart.depth + pEnd.depth) * 0.5,
+                draw: (ctx) => {
+                  ctx.save();
+                  ctx.globalAlpha = isDim ? 0.25 : 0.95;
+                  ctx.beginPath();
+                  ctx.moveTo(pStart.sx, pStart.sy);
+                  ctx.quadraticCurveTo(pMid.sx, pMid.sy, pEnd.sx, pEnd.sy);
+                  ctx.strokeStyle = '#ca8a04';
+                  ctx.lineWidth = Math.max(1.3, 2.2 * scale);
+                  ctx.lineCap = 'round';
+                  ctx.stroke();
+                  ctx.restore();
+                }
+              });
+            });
+          }
+        }
+
+        // 3. DISQUES INTERVERTÉBRAUX (C2-C3 jusqu'à L5-S1)
+        if (st3D.showDiscs) {
+          for (let i = 1; i < 24; i++) {
+            const v1 = SPINE_3D[i];
+            const v2 = SPINE_3D[i + 1];
+            const ym = (v1.y + v2.y) * 0.5;
+            const zm = (v1.z + v2.z) * 0.5;
+            const rw = (v1.bodyW + v2.bodyW) * 0.49;
+            const rd = (v1.bodyD + v2.bodyD) * 0.49;
+            const dh = Math.max(2.6, (v2.y - v1.y) - (v1.bodyH + v2.bodyH) * 0.46);
+            const p = project3D(0, ym, zm, cx, cy, scale);
+            const isDim = sel !== 'all' && v1.region !== sel && v2.region !== sel;
+
+            if ((sel === 'cervical' && i === 3) ||
+                (sel === 'thoracic' && i === 12) ||
+                (sel === 'lumbar' && i === 21) ||
+                (sel === 'sacrum' && i === 23)) {
+              callouts.disc = { x: p.sx, y: p.sy, label: 'Disque intervertébral' };
+            }
+
+            // Largeur projetée selon l'angle (ellipse en 3D)
+            const effR = Math.hypot(rw * Math.cos(st3D.yaw), rd * Math.sin(st3D.yaw));
+            drawList.push({
+              depth: p.depth,
+              draw: (ctx) => {
+                ctx.save();
+                ctx.globalAlpha = (isDim ? 0.22 : 0.92) * (st3D.xrayMode ? 0.5 : 1);
+                const wPx = effR * scale * p.persp;
+                const hPx = dh * scale * p.persp;
+                drawRoundedRect(ctx, p.sx - wPx, p.sy - hPx / 2, wPx * 2, hPx, hPx * 0.45);
+                ctx.fillStyle = '#cbd5e1';
+                ctx.fill();
+                ctx.strokeStyle = '#64748b';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+                ctx.restore();
+              }
+            });
+          }
+        }
+
+        // 4. VERTÈBRES RÉALISTES EN SOUS-ÉLÉMENTS 3D TRIÉS EN PROFONDEUR
+        SPINE_3D.forEach((v, idx) => {
+          const fill = REGION_COLORS[v.region];
+          const stroke = REGION_STROKES[v.region];
+          const isSelected = sel === v.region;
+          const isDim = sel !== 'all' && !isSelected;
+          const alpha = (isDim ? 0.22 : 1.0) * boneOpacity;
+
+          const pBody = project3D(0, v.y, v.z, cx, cy, scale);
+          const effBodyR = Math.hypot(v.bodyW * Math.cos(st3D.yaw), v.bodyD * Math.sin(st3D.yaw));
+
+          st3D.hitZones.push({
+            x: pBody.sx,
+            y: pBody.sy,
+            r: Math.max(14, effBodyR * scale * 1.25),
+            region: v.region
+          });
+
+          if ((sel === 'cervical' && idx === 3) ||
+              (sel === 'thoracic' && idx === 11) ||
+              (sel === 'lumbar' && idx === 21) ||
+              (sel === 'sacrum' && idx === 25) ||
+              (sel === 'coccyx' && idx === 29)) {
+            callouts.vertebra = {
+              x: pBody.sx,
+              y: pBody.sy,
+              label: v.region === 'sacrum' ? 'Sacrum (5 soudées)' :
+                     v.region === 'coccyx' ? 'Coccyx (incurvé avant)' :
+                     `Vertèbre ${v.id} (corps + apophyses)`
+            };
+          }
+
+          // A) Corps vertébral antérieur (masque la moelle en vue de face !)
+          drawList.push({
+            depth: pBody.depth,
+            draw: (ctx) => {
+              ctx.save();
+              ctx.globalAlpha = alpha;
+              const wPx = effBodyR * scale * pBody.persp;
+              const hPx = v.bodyH * scale * pBody.persp;
+              drawRoundedRect(ctx, pBody.sx - wPx, pBody.sy - hPx / 2, wPx * 2, hPx, Math.min(5, hPx * 0.35));
+              ctx.fillStyle = fill;
+              ctx.fill();
+              ctx.strokeStyle = isSelected ? '#0f172a' : stroke;
+              ctx.lineWidth = isSelected ? 1.5 : 1;
+              ctx.stroke();
+
+              // Reflet volumétrique
+              ctx.fillStyle = 'rgba(255,255,255,0.22)';
+              drawRoundedRect(ctx, pBody.sx - wPx * 0.78, pBody.sy - hPx * 0.35, wPx * 1.56, hPx * 0.28, 2);
+              ctx.fill();
+              ctx.restore();
+            }
+          });
+
+          // Pour le coccyx, pas d'arc postérieur développé
+          if (v.region === 'coccyx') return;
+
+          // Coordonnées 3D de l'arc postérieur autour du canal vertébral (canal centré à z = v.z - v.bodyD - 2.2)
+          const zPedStart = v.z - v.bodyD * 0.60;
+          const zPedEnd = v.z - v.bodyD - 4.2;
+          const zLamMeet = v.z - v.bodyD - 6.8;
+          const pLamMeet = project3D(0, v.y + 0.8, zLamMeet, cx, cy, scale);
+
+          // B) Pédicules (gauche et droite — masquent la moelle en vue de profil !)
+          [-1, 1].forEach(side => {
+            const pP1 = project3D(side * v.bodyW * 0.62, v.y, zPedStart, cx, cy, scale);
+            const pP2 = project3D(side * v.bodyW * 0.68, v.y, zPedEnd, cx, cy, scale);
+            pushTube(drawList, pP1, pP2, Math.max(2.2, v.bodyH * 0.54 * scale * pP1.persp), fill, stroke, alpha, 0);
+
+            // C) Apophyses transverses (saillantes latéralement)
+            const pTrans = project3D(side * v.transW, v.y + 0.4, zPedEnd - 1.8, cx, cy, scale);
+            pushTube(drawList, pP2, pTrans, Math.max(2.0, v.bodyH * 0.40 * scale * pP2.persp), fill, stroke, alpha, 0);
+
+            // D) Lames vertébrales (ferment le canal à l'arrière — masquent la moelle en vue de dos !)
+            pushTube(drawList, pP2, pLamMeet, Math.max(2.4, v.bodyH * 0.58 * scale * pLamMeet.persp), fill, stroke, alpha, 0);
+          });
+
+          // E) Apophyse épineuse (inclinée en tuiles en thoracique, horizontale en lombaire)
+          if (v.spinLen > 0) {
+            const pSpinTip = project3D(0, v.y + v.spinDrop, zLamMeet - v.spinLen, cx, cy, scale);
+            pushTube(drawList, pLamMeet, pSpinTip, Math.max(2.0, v.spinThick * scale * pSpinTip.persp), fill, stroke, alpha, 0);
+          }
+        });
+
+        // Tri en profondeur (algorithme du peintre : du plus loin au plus proche)
+        drawList.sort((a, b) => a.depth - b.depth);
+        drawList.forEach(item => item.draw(ctx));
+
+        // 5. Légendes directes avec traits de repérage si région sélectionnée
+        if (sel !== 'all' && st3D.showLabels) {
+          const leftX = 12;
+          const rightX = w - 12;
+          const refY = callouts.vertebra ? Math.max(66, Math.min(h - 110, callouts.vertebra.y - 36)) : h * 0.35;
+
+          if (callouts.vertebra) {
+            drawCallout(ctx, callouts.vertebra.x, callouts.vertebra.y, rightX, refY, callouts.vertebra.label, REGION_COLORS[sel], true);
+          }
+          if (callouts.disc && st3D.showDiscs) {
+            drawCallout(ctx, callouts.disc.x, callouts.disc.y, rightX, refY + 38, callouts.disc.label, '#475569', true);
+          }
+          if (callouts.cord && st3D.showCord) {
+            drawCallout(ctx, callouts.cord.x, callouts.cord.y, leftX, refY + 12, callouts.cord.label, '#a16207', false);
+          }
+          if (callouts.nerve && st3D.showCord) {
+            drawCallout(ctx, callouts.nerve.x, callouts.nerve.y, leftX, refY + 50, callouts.nerve.label, '#ca8a04', false);
+          }
+        }
+
+        // Indicateur HUD
+        const deg = Math.round((((st3D.yaw * 180 / Math.PI) % 360) + 360) % 360);
+        let viewName = '3D libre';
+        if (Math.abs(deg - 90) < 12 || Math.abs(deg - 270) < 12) viewName = 'Profil';
+        else if (deg < 12 || deg > 348) viewName = 'Face';
+        else if (Math.abs(deg - 180) < 12) viewName = 'Dos';
+        else if (Math.abs(deg - 135) < 14 || Math.abs(deg - 45) < 14) viewName = '3/4';
+        anatomyAnglePill.textContent = `Vue : ${viewName} (${deg}°) • Zoom ${Math.round(st3D.zoom * 100)}%`;
+      }
+
+      // Animation fluide du zoom automatique centré sur la région sélectionnée
+      function stepCameraAnim() {
+        if (!st3D.animating) return;
+        const ease = 0.16;
+        st3D.zoom += (st3D.targetZoom - st3D.zoom) * ease;
+        st3D.panX += (st3D.targetPanX - st3D.panX) * ease;
+        st3D.panY += (st3D.targetPanY - st3D.panY) * ease;
+
+        const done =
+          Math.abs(st3D.targetZoom - st3D.zoom) < 0.008 &&
+          Math.abs(st3D.targetPanX - st3D.panX) < 0.8 &&
+          Math.abs(st3D.targetPanY - st3D.panY) < 0.8;
+
+        if (done) {
+          st3D.zoom = st3D.targetZoom;
+          st3D.panX = st3D.targetPanX;
+          st3D.panY = st3D.targetPanY;
+          st3D.animating = false;
+        }
+        updatePanArrowsVisibility();
+        renderAnatomy();
+        if (st3D.animating) requestAnimationFrame(stepCameraAnim);
+      }
+
+      function selectAnatomyRegion(region, autoZoom) {
+        st3D.selectedRegion = region;
+        document.querySelectorAll('#regionButtons .ctrl-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.region === region);
+        });
+        const info = REGION_INFO[region] || REGION_INFO.all;
+        document.getElementById('anatomyInfoTitle').textContent = info.title;
+        document.getElementById('anatomyInfoText').textContent = info.text;
+
+        if (autoZoom) {
+          const cam = REGION_CAMERA[region] || REGION_CAMERA.all;
+          const hFactor = anatomyCanvas.parentElement.clientHeight / 550;
+          st3D.targetZoom = cam.zoom;
+          st3D.targetPanX = 0;
+          st3D.targetPanY = cam.panY * hFactor;
+          st3D.animating = true;
+          requestAnimationFrame(stepCameraAnim);
+        } else {
+          renderAnatomy();
+        }
+      }
+
+      function updatePanArrowsVisibility() {
+        document.getElementById('panArrowsRow').style.display = (st3D.zoom > 1.05 || st3D.panMode) ? 'flex' : 'none';
+      }
+
+      // Événements souris + tactile + pincement sur la scène 3D
+      const activePointers = new Map();
+      let lastPinchDist = null;
+
+      anatomyStage3D.addEventListener('pointerdown', (e) => {
+        st3D.animating = false;
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        anatomyStage3D.setPointerCapture(e.pointerId);
+        if (activePointers.size === 1) {
+          st3D.dragging = true;
+          st3D.lastX = e.clientX;
+          st3D.lastY = e.clientY;
+          st3D.movedDist = 0;
+          anatomyStage3D.classList.add('grabbing');
+        } else if (activePointers.size === 2) {
+          const pts = Array.from(activePointers.values());
+          lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        }
+      });
+
+      anatomyStage3D.addEventListener('pointermove', (e) => {
+        if (!activePointers.has(e.pointerId)) return;
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+        if (activePointers.size === 2) {
+          const pts = Array.from(activePointers.values());
+          const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          if (lastPinchDist && dist > 10) {
+            st3D.zoom = Math.max(0.7, Math.min(3.0, st3D.zoom * (dist / lastPinchDist)));
+            updatePanArrowsVisibility();
+            renderAnatomy();
+          }
+          lastPinchDist = dist;
+          return;
+        }
+
+        if (!st3D.dragging) return;
+        const dx = e.clientX - st3D.lastX;
+        const dy = e.clientY - st3D.lastY;
+        st3D.lastX = e.clientX;
+        st3D.lastY = e.clientY;
+        st3D.movedDist += Math.hypot(dx, dy);
+
+        if (st3D.panMode || e.shiftKey) {
+          st3D.panX += dx;
+          st3D.panY += dy;
+        } else {
+          st3D.yaw += dx * 0.012;
+          st3D.pitch = Math.max(-0.55, Math.min(0.55, st3D.pitch + dy * 0.008));
+        }
+        renderAnatomy();
+      });
+
+      function onPointerEnd3D(e) {
+        activePointers.delete(e.pointerId);
+        if (activePointers.size < 2) lastPinchDist = null;
+        if (activePointers.size === 0 && st3D.dragging) {
+          st3D.dragging = false;
+          anatomyStage3D.classList.remove('grabbing');
+          if (st3D.movedDist < 6) {
+            const rect = anatomyCanvas.getBoundingClientRect();
+            const mx = e.clientX - rect.left;
+            const my = e.clientY - rect.top;
+            let closest = null;
+            let minD = Infinity;
+            for (const hz of st3D.hitZones) {
+              const d = Math.hypot(mx - hz.x, my - hz.y);
+              if (d < hz.r && d < minD) {
+                minD = d;
+                closest = hz.region;
+              }
+            }
+            if (closest) {
+              selectAnatomyRegion(closest === st3D.selectedRegion ? 'all' : closest, true);
+            }
+          }
+        }
+      }
+      anatomyStage3D.addEventListener('pointerup', onPointerEnd3D);
+      anatomyStage3D.addEventListener('pointercancel', onPointerEnd3D);
+
+      anatomyStage3D.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        st3D.animating = false;
+        st3D.zoom = Math.max(0.7, Math.min(3.0, st3D.zoom * (e.deltaY < 0 ? 1.12 : 0.89)));
+        updatePanArrowsVisibility();
+        renderAnatomy();
+      }, { passive: false });
+
+      // Boutons de contrôle 3D
+      document.querySelectorAll('[data-view]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-view]').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          const v = btn.dataset.view;
+          if (v === 'profil')      { st3D.yaw = Math.PI / 2; st3D.pitch = 0.03; }
+          if (v === 'face')        { st3D.yaw = 0;           st3D.pitch = 0.02; }
+          if (v === 'dos')         { st3D.yaw = Math.PI;     st3D.pitch = 0.02; }
+          if (v === 'troisquarts') { st3D.yaw = Math.PI * 0.72; st3D.pitch = 0.06; }
+          renderAnatomy();
+        });
+      });
+
+      document.getElementById('btnZoomIn').addEventListener('click', () => {
+        st3D.animating = false;
+        st3D.zoom = Math.min(3.0, st3D.zoom * 1.22);
+        updatePanArrowsVisibility();
+        renderAnatomy();
+      });
+      document.getElementById('btnZoomOut').addEventListener('click', () => {
+        st3D.animating = false;
+        st3D.zoom = Math.max(0.7, st3D.zoom / 1.22);
+        updatePanArrowsVisibility();
+        renderAnatomy();
+      });
+      document.getElementById('btnPanMode').addEventListener('click', (e) => {
+        st3D.panMode = !st3D.panMode;
+        e.currentTarget.classList.toggle('active', st3D.panMode);
+        anatomyStage3D.classList.toggle('pan-mode', st3D.panMode);
+        anatomyHintPill.textContent = st3D.panMode ? 'Glisser : Déplacer' : 'Glisser : Pivoter 3D';
+        updatePanArrowsVisibility();
+      });
+      document.getElementById('btnReset3D').addEventListener('click', () => {
+        st3D.yaw = Math.PI / 2;
+        st3D.pitch = 0.03;
+        st3D.panMode = false;
+        document.getElementById('btnPanMode').classList.remove('active');
+        anatomyStage3D.classList.remove('pan-mode');
+        anatomyHintPill.textContent = 'Glisser : Pivoter 3D';
+        document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === 'profil'));
+        selectAnatomyRegion('all', true);
+      });
+      document.querySelectorAll('[data-pan]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          st3D.animating = false;
+          const step = 30;
+          if (btn.dataset.pan === 'up') st3D.panY -= step;
+          if (btn.dataset.pan === 'down') st3D.panY += step;
+          if (btn.dataset.pan === 'left') st3D.panX -= step;
+          if (btn.dataset.pan === 'right') st3D.panX += step;
+          renderAnatomy();
+        });
+      });
+
+      document.querySelectorAll('#regionButtons .ctrl-btn').forEach(btn => {
+        btn.addEventListener('click', () => selectAnatomyRegion(btn.dataset.region, true));
+      });
+
+      [
+        ['chkSilhouette', 'showSilhouette'],
+        ['chkDiscs', 'showDiscs'],
+        ['chkCord', 'showCord'],
+        ['chkLabels', 'showLabels'],
+        ['chkXray', 'xrayMode']
+      ].forEach(([id, prop]) => {
+        document.getElementById(id).addEventListener('change', (e) => {
+          st3D[prop] = e.target.checked;
+          renderAnatomy();
+        });
+      });
+
+      /* =====================================================================
+         ONGLET 2 : DÉFORMATIONS (SVG PRÉCIS + HYPERCYPHOSE HAUTE T4–T7)
+         ===================================================================== */
+      const deformSvg = document.getElementById('deformSvg');
+      const deformSlider = document.getElementById('deformSlider');
+      const deformSliderVal = document.getElementById('deformSliderVal');
+      const chkDeformCompare = document.getElementById('chkDeformCompare');
+
+      const DEFORM_INFO = {
+        normal: {
+          badge: '✓ Courbures physiologiques (normales)',
+          badgeClass: 'badge badge-green',
+          view: 'Vue de profil',
+          def: 'De profil, une colonne vertébrale saine présente trois courbures physiologiques naturelles qui absorbent les contraintes : une lordose cervicale (creux vers l\'avant), une cyphose thoracique (arrondi vers l\'arrière) et une lordose lombaire (creux vers l\'avant). De dos, elle est alignée.',
+          obs: 'Les courbures s\'équilibrent autour de l\'axe vertical. Le sacrum est enchâssé dans le bassin et le coccyx s\'incurve légèrement vers l\'avant.'
+        },
+        hypercyphose: {
+          badge: '⚠ Déformation pathologique',
+          badgeClass: 'badge badge-orange',
+          view: 'Vue de profil',
+          def: 'L\'hypercyphose est une accentuation excessive (pathologique) de la courbure physiologique thoracique vers l\'arrière, située dans la partie haute et moyenne du dos (sommet vers T4–T7), donnant un aspect de « dos rond ».',
+          obs: 'Par rapport au repère normal en pointillés verts, l\'arrondi se prononce nettement en haut du dos (région thoracique haute/moyenne), entraînant souvent une projection des épaules et de la tête vers l\'avant par compensation cervicale.'
+        },
+        hyperlordose: {
+          badge: '⚠ Déformation pathologique',
+          badgeClass: 'badge badge-orange',
+          view: 'Vue de profil',
+          def: 'L\'hyperlordose est une accentuation excessive (pathologique) de la courbure physiologique lombaire vers l\'avant, donnant un aspect de « dos très cambré » dans le bas du dos.',
+          obs: 'Par rapport au repère normal en pointillés verts, les vertèbres lombaires (en orange) se déplacent fortement vers l\'avant, creusant la région lombaire.'
+        },
+        scoliose: {
+          badge: '⚠ Déformation pathologique tridimensionnelle (3D)',
+          badgeClass: 'badge badge-orange',
+          view: 'Vue de dos',
+          def: 'La scoliose est une déformation tridimensionnelle (3D) permanente de la colonne vertébrale : elle associe une déviation latérale (en S ou en C), une rotation des vertèbres sur elles-mêmes et une modification des courbures de profil. Elle ne doit pas être confondue avec une simple attitude scoliotique (sans rotation vertébrale).',
+          obs: 'En vue de dos, la colonne s\'écarte de l\'axe vertical. Les points noirs (apophyses épineuses) se décalent vers la concavité, illustrant la rotation vertébrale, et l\'on observe une asymétrie des épaules et du bassin.'
+        }
+      };
+
+      const deformState = { mode: 'normal', intensity: 65, compare: true };
+
+      // Courbe de profil (t de 0 = C1 à 1 = L5)
+      // CORRECTION ANSO : Hypercyphose positionnée PLUS HAUT (sommet vers T4–T7, soit t ≈ 0.36)
+      function getDeformProfileX(t, mode, k) {
+        // Courbures physiologiques normales
+        let x = 0;
+        if (t < 0.24) {
+          // Lordose cervicale (+x vers l'avant/droite)
+          x = 4 + Math.sin((t / 0.24) * Math.PI) * 10;
+        } else if (t < 0.72) {
+          // Cyphose thoracique (-x vers l'arrière/gauche)
+          const u = (t - 0.24) / 0.48;
+          x = 4 - Math.sin(u * Math.PI) * 22;
+        } else {
+          // Lordose lombaire (+x vers l'avant/droite)
+          const u = (t - 0.72) / 0.28;
+          x = 4 + Math.sin(u * Math.PI) * 18;
+        }
+
+        if (mode === 'hypercyphose') {
+          // Courbe gaussienne asymétrique centrée HAUT vers T4-T7 (t = 0.36)
+          const u = (t - 0.36) / 0.19;
+          const upperThoracicHump = Math.exp(-0.5 * u * u);
+          x -= upperThoracicHump * 52 * k;
+          // Compensation cervicale (projection tête/cou vers l'avant)
+          if (t < 0.24) {
+            const c = 1 - (t / 0.24);
+            x += c * c * 28 * k;
+          }
+        } else if (mode === 'hyperlordose') {
+          // Accentuation lombaire centrée sur L3 (t = 0.84)
+          const u = (t - 0.84) / 0.13;
+          const lumbarSway = Math.exp(-0.5 * u * u);
+          x += lumbarSway * 42 * k;
+        }
+        return x;
+      }
+
+      function renderDeformations() {
+        const mode = deformState.mode;
+        const k = mode === 'normal' ? 0 : deformState.intensity / 100;
+        const cx = 230;
+        const topY = 58;
+        const botY = 344;
+        const spanY = botY - topY;
+        let svg = '';
+
+        // Axe vertical de référence
+        svg += `<line x1="${cx}" y1="36" x2="${cx}" y2="412" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 5"/>`;
+        svg += `<text x="${cx}" y="26" text-anchor="middle" font-family="Verdana, sans-serif" font-size="11" fill="#64748b">Axe vertical de référence</text>`;
+
+        if (mode !== 'scoliose') {
+          // --- VUE DE PROFIL ---
+          // 1. Repère colonne normale en pointillés verts si comparaison activée
+          if (deformState.compare && mode !== 'normal') {
+            let pts = [];
+            for (let i = 0; i <= 36; i++) {
+              const t = i / 36;
+              pts.push(`${(cx + getDeformProfileX(t, 'normal', 0)).toFixed(1)},${(topY + t * spanY).toFixed(1)}`);
+            }
+            svg += `<polyline points="${pts.join(' ')}" fill="none" stroke="#1b8a5a" stroke-width="10" stroke-linecap="round" opacity="0.22"/>`;
+            svg += `<polyline points="${pts.join(' ')}" fill="none" stroke="#1b8a5a" stroke-width="2.4" stroke-dasharray="6 4"/>`;
+            svg += `<text x="${cx + 42}" y="128" font-family="Verdana, sans-serif" font-size="10.5" font-weight="700" fill="#1b8a5a">Repère normal</text>`;
+          }
+
+          // 2. Vertèbres (7 C, 12 T, 5 L)
+          const totalV = 24;
+          for (let i = 0; i < totalV; i++) {
+            const t = i / (totalV - 1);
+            const px = cx + getDeformProfileX(t, mode, k);
+            const py = topY + t * spanY;
+            const reg = i < 7 ? 'cervical' : i < 19 ? 'thoracic' : 'lumbar';
+            const fill = REGION_COLORS[reg];
+            const stroke = REGION_STROKES[reg];
+            const rw = i < 7 ? 10 : i < 19 ? 13 : 17;
+            const rh = i < 7 ? 7.2 : i < 19 ? 8.2 : 10.2;
+
+            // Disque intervertébral
+            if (i > 0) {
+              const ptPrev = (i - 1) / (totalV - 1);
+              const mx = (px + (cx + getDeformProfileX(ptPrev, mode, k))) / 2;
+              const my = (py + (topY + ptPrev * spanY)) / 2;
+              svg += `<rect x="${(mx - rw * 0.85).toFixed(1)}" y="${(my - 2.2).toFixed(1)}" width="${(rw * 1.7).toFixed(1)}" height="4.4" rx="2" fill="#cbd5e1" stroke="#64748b" stroke-width="0.7"/>`;
+            }
+
+            // Apophyse épineuse vers la gauche (dos)
+            const spinDrop = reg === 'thoracic' ? 7 : 2;
+            const spinLen = reg === 'cervical' ? 9 : 14;
+            svg += `<line x1="${(px - rw + 1).toFixed(1)}" y1="${py.toFixed(1)}" x2="${(px - rw - spinLen).toFixed(1)}" y2="${(py + spinDrop).toFixed(1)}" stroke="${fill}" stroke-width="${reg === 'lumbar' ? 5 : 3.4}" stroke-linecap="round"/>`;
+
+            // Corps vertébral
+            svg += `<rect x="${(px - rw).toFixed(1)}" y="${(py - rh / 2).toFixed(1)}" width="${(rw * 2).toFixed(1)}" height="${rh.toFixed(1)}" rx="3.2" fill="${fill}" stroke="${stroke}" stroke-width="1"/>`;
+          }
+
+          // Sacrum & Coccyx incurvé vers l'avant (+x)
+          const sx = cx + getDeformProfileX(1, mode, k);
+          svg += `<path d="M${sx - 15},${botY + 8} L${sx + 15},${botY + 8} Q${sx + 4},${botY + 26} ${sx - 10},${botY + 42} Q${sx - 18},${botY + 28} ${sx - 15},${botY + 8} Z" fill="${REGION_COLORS.sacrum}" stroke="${REGION_STROKES.sacrum}" stroke-width="1.2"/>`;
+          // Coccyx incurvé nettement vers l'avant (droite)
+          svg += `<path d="M${sx - 10},${botY + 43} Q${sx - 4},${botY + 54} ${sx + 4},${botY + 58}" fill="none" stroke="${REGION_COLORS.coccyx}" stroke-width="5.5" stroke-linecap="round"/>`;
+
+          // Orientation
+          svg += `<text x="16" y="428" font-family="Verdana, sans-serif" font-size="11" font-weight="700" fill="#475569">← DOS (arrière)</text>`;
+          svg += `<text x="444" y="428" text-anchor="end" font-family="Verdana, sans-serif" font-size="11" font-weight="700" fill="#475569">AVANT (ventre) →</text>`;
+
+          // Légendes spécifiques
+          if (mode === 'normal') {
+            const cX = cx + getDeformProfileX(0.11, 'normal', 0);
+            const tX = cx + getDeformProfileX(0.46, 'normal', 0);
+            const lX = cx + getDeformProfileX(0.84, 'normal', 0);
+            svg += `<line x1="${cX + 14}" y1="${topY + spanY * 0.11}" x2="328" y2="${topY + spanY * 0.11}" stroke="#2b8cbe" stroke-width="1.5"/>`;
+            svg += `<text x="333" y="${topY + spanY * 0.11 + 4}" font-family="Verdana, sans-serif" font-size="11" font-weight="700" fill="#1c5d80">Lordose cervicale</text>`;
+            svg += `<line x1="${tX - 24}" y1="${topY + spanY * 0.46}" x2="128" y2="${topY + spanY * 0.46}" stroke="#2ca25f" stroke-width="1.5"/>`;
+            svg += `<text x="122" y="${topY + spanY * 0.46 + 4}" text-anchor="end" font-family="Verdana, sans-serif" font-size="11" font-weight="700" fill="#1a6b3d">Cyphose thoracique</text>`;
+            svg += `<line x1="${lX + 20}" y1="${topY + spanY * 0.84}" x2="328" y2="${topY + spanY * 0.84}" stroke="#e67e22" stroke-width="1.5"/>`;
+            svg += `<text x="333" y="${topY + spanY * 0.84 + 4}" font-family="Verdana, sans-serif" font-size="11" font-weight="700" fill="#a3540f">Lordose lombaire</text>`;
+          } else if (mode === 'hypercyphose' && k > 0.08) {
+            const peakY = topY + spanY * 0.36;
+            const peakX = cx + getDeformProfileX(0.36, mode, k);
+            svg += `<circle cx="${peakX - 18}" cy="${peakY}" r="5" fill="#d96b1f"/>`;
+            svg += `<line x1="${peakX - 22}" y1="${peakY}" x2="108" y2="${peakY - 14}" stroke="#d96b1f" stroke-width="1.8"/>`;
+            svg += `<text x="104" y="${peakY - 18}" text-anchor="end" font-family="Verdana, sans-serif" font-size="11" font-weight="700" fill="#9c480f">Sommet haut</text>`;
+            svg += `<text x="104" y="${peakY - 4}" text-anchor="end" font-family="Verdana, sans-serif" font-size="10" fill="#9c480f">(T4–T7)</text>`;
+          } else if (mode === 'hyperlordose' && k > 0.08) {
+            const peakY = topY + spanY * 0.84;
+            const peakX = cx + getDeformProfileX(0.84, mode, k);
+            svg += `<circle cx="${peakX + 20}" cy="${peakY}" r="5" fill="#d96b1f"/>`;
+            svg += `<line x1="${peakX + 24}" y1="${peakY}" x2="340" y2="${peakY}" stroke="#d96b1f" stroke-width="1.8"/>`;
+            svg += `<text x="345" y="${peakY - 4}" font-family="Verdana, sans-serif" font-size="11" font-weight="700" fill="#9c480f">Cambrure</text>`;
+            svg += `<text x="345" y="${peakY + 10}" font-family="Verdana, sans-serif" font-size="11" font-weight="700" fill="#9c480f">accentuée</text>`;
+          }
+        } else {
+          // --- VUE DE DOS : SCOLIOSE (DÉFORMATION 3D) ---
+          const tiltSh = 16 * k;
+          const tiltPelv = 8 * k;
+
+          // Silhouette du dos montrant asymétrie épaules + gibbosité + bassin
+          svg += `<path d="M${cx - 98},${topY + 46 + tiltSh * 0.5} Q${cx},${topY + 26} ${cx + 98},${topY + 46 - tiltSh} L${cx + 88 + 14 * k},${topY + spanY * 0.52} L${cx + 84},${botY + 34 + tiltPelv} L${cx - 84},${botY + 34 - tiltPelv} L${cx - 82},${topY + spanY * 0.52} Z" fill="rgba(148,163,184,0.14)" stroke="#94a3b8" stroke-width="1.6"/>`;
+
+          // Lignes horizontales d'asymétrie épaules et bassin
+          svg += `<line x1="${cx - 104}" y1="${topY + 46 + tiltSh * 0.5}" x2="${cx + 104}" y2="${topY + 46 - tiltSh}" stroke="#d96b1f" stroke-width="1.8" stroke-dasharray="5 3"/>`;
+          svg += `<line x1="${cx - 90}" y1="${botY + 28 - tiltPelv}" x2="${cx + 90}" y2="${botY + 28 + tiltPelv}" stroke="#7b5ea7" stroke-width="1.6" stroke-dasharray="5 3"/>`;
+
+          // Repère normal droit
+          if (deformState.compare) {
+            svg += `<line x1="${cx}" y1="${topY}" x2="${cx}" y2="${botY}" stroke="#1b8a5a" stroke-width="10" stroke-linecap="round" opacity="0.22"/>`;
+            svg += `<line x1="${cx}" y1="${topY}" x2="${cx}" y2="${botY}" stroke="#1b8a5a" stroke-width="2.2" stroke-dasharray="6 4"/>`;
+          }
+
+          // Colonne scoliotique en S + rotation des apophyses épineuses (points noirs décalés)
+          const totalV = 24;
+          for (let i = 0; i < totalV; i++) {
+            const t = i / (totalV - 1);
+            const sCurve = Math.sin(t * Math.PI * 2) * 38 * k * Math.sin(t * Math.PI);
+            const px = cx + sCurve;
+            const py = topY + t * spanY;
+            const reg = i < 7 ? 'cervical' : i < 19 ? 'thoracic' : 'lumbar';
+            const fill = REGION_COLORS[reg];
+            const stroke = REGION_STROKES[reg];
+            const rw = i < 7 ? 11 : i < 19 ? 14 : 18;
+            const rh = i < 7 ? 7.5 : i < 19 ? 8.5 : 10.5;
+
+            svg += `<rect x="${(px - rw).toFixed(1)}" y="${(py - rh / 2).toFixed(1)}" width="${(rw * 2).toFixed(1)}" height="${rh.toFixed(1)}" rx="3.5" fill="${fill}" stroke="${stroke}" stroke-width="1"/>`;
+            // Apophyse épineuse décalée vers la concavité -> ROTATION 3D
+            const rotShift = -sCurve * 0.30;
+            svg += `<circle cx="${(px + rotShift).toFixed(1)}" cy="${py.toFixed(1)}" r="3.1" fill="#0f172a"/>`;
+          }
+
+          // Sacrum + coccyx
+          svg += `<polygon points="${cx - 24},${botY + 8} ${cx + 24},${botY + 8} ${cx},${botY + 46}" fill="${REGION_COLORS.sacrum}" stroke="${REGION_STROKES.sacrum}" stroke-width="1.2"/>`;
+          svg += `<circle cx="${cx}" cy="${botY + 52}" r="4" fill="${REGION_COLORS.coccyx}"/>`;
+
+          if (k > 0.1) {
+            svg += `<text x="16" y="${topY + 34}" font-family="Verdana, sans-serif" font-size="10.5" font-weight="700" fill="#9c480f">Asymétrie épaules</text>`;
+            svg += `<text x="446" y="${topY + spanY * 0.35}" text-anchor="end" font-family="Verdana, sans-serif" font-size="10.5" font-weight="700" fill="#9c480f">Déviation +</text>`;
+            svg += `<text x="446" y="${topY + spanY * 0.35 + 14}" text-anchor="end" font-family="Verdana, sans-serif" font-size="10.5" font-weight="700" fill="#9c480f">rotation 3D</text>`;
+          }
+          svg += `<text x="${cx}" y="428" text-anchor="middle" font-family="Verdana, sans-serif" font-size="10.5" font-weight="700" fill="#475569">Points noirs = apophyses épineuses (leur décalage montre la rotation 3D)</text>`;
+        }
+
+        deformSvg.innerHTML = svg;
+      }
+
+      function updateDeformUI() {
+        const info = DEFORM_INFO[deformState.mode];
+        const badge = document.getElementById('deformTypeBadge');
+        badge.textContent = info.badge;
+        badge.className = info.badgeClass;
+        document.getElementById('deformViewBadge').textContent = info.view;
+        document.getElementById('deformDefText').textContent = info.def;
+        document.getElementById('deformObsText').textContent = info.obs;
+
+        const isNormal = deformState.mode === 'normal';
+        document.getElementById('deformSliderBlock').style.opacity = isNormal ? '0.45' : '1';
+        deformSlider.disabled = isNormal;
+        deformSliderVal.textContent = isNormal ? 'Référence' : deformState.intensity + ' %';
+        document.getElementById('deformCompareWrap').style.opacity = isNormal ? '0.45' : '1';
+        chkDeformCompare.disabled = isNormal;
+        renderDeformations();
+      }
+
+      document.querySelectorAll('#deformButtons .ctrl-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#deformButtons .ctrl-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          deformState.mode = btn.dataset.deform;
+          updateDeformUI();
+        });
+      });
+      deformSlider.addEventListener('input', () => {
+        deformState.intensity = parseInt(deformSlider.value, 10);
+        deformSliderVal.textContent = deformState.intensity + ' %';
+        renderDeformations();
+      });
+      chkDeformCompare.addEventListener('change', () => {
+        deformState.compare = chkDeformCompare.checked;
+        renderDeformations();
+      });
+
+      /* =====================================================================
+         ONGLET 3 : PATHOLOGIES ET ATTEINTES (REFONTE COMPLÈTE)
+         Ordre : Réf. Disque sain | 1. Lumbago | 2. Sciatique | 3. Tassement | 4. Hernie
+         ===================================================================== */
+      const pathoSvg = document.getElementById('pathoSvg');
+      const pathoSlider = document.getElementById('pathoSlider');
+      const pathoSliderVal = document.getElementById('pathoSliderVal');
+      const chkPathoCompare = document.getElementById('chkPathoCompare');
+
+      const PATHO_DATA = {
+        sain: {
+          badge: 'Référence : Disque intervertébral sain',
+          sliderLabel: 'État de référence (sans atteinte)',
+          def: 'Entre deux vertèbres se trouve un disque intervertébral composé d\'un anneau fibreux lamellaire résistant à l\'extérieur et d\'un noyau pulpeux gélatineux riche en eau au centre. Il amortit les chocs et permet la mobilité du dos.',
+          prev: 'L\'activité physique régulière favorise la nutrition des disques et renforce les muscles du tronc. Varier les postures et utiliser des aides à la manutention protège la région lombaire.',
+          signes: 'Absence de douleur, souplesse habituelle du dos et sensibilité/motricité normales dans les membres inférieurs.',
+          fonct: 'Mouvements du tronc fluides, port des charges quotidiennes possible sans gêne particulière.',
+          sequelles: 'Aucune. Ce schéma sert de repère sain pour observer les modifications dans les quatre atteintes ci-contre.',
+          keyTitle: 'Rôle d\'amortisseur du disque',
+          keyText: 'Sur un disque sain, la hauteur entre les vertèbres est préservée, le noyau reste centré dans son anneau fibreux et les racines nerveuses sortent librement.'
+        },
+        lumbago: {
+          badge: '1. Lumbago (lombalgie aiguë)',
+          sliderLabel: 'Intensité illustrative de la contracture musculaire',
+          def: 'Le lumbago est une douleur aiguë, souvent brutale, localisée dans le bas du dos (région lombaire). Il s\'accompagne fréquemment d\'une contracture réflexe douloureuse des muscles paravertébraux. Il ne correspond pas nécessairement à une compression nerveuse et son mécanisme précis n\'est pas toujours identifiable.',
+          prev: 'Facteurs favorisants possibles (sans causalité systématique) : effort inhabituel ou brusque, fatigue, sédentarité, stress. Prévention et récupération : éviter l\'alitement prolongé et maintenir une activité physique douce adaptée (« le bon traitement, c\'est le mouvement »).',
+          signes: 'Douleur vive et localisée dans le bas du dos (sans irradiation le long de la jambe), raideur lombaire, sensation de « dos bloqué ».',
+          fonct: 'Difficulté temporaire à se pencher, à se redresser, à porter des charges ou à rester longtemps dans la même position.',
+          sequelles: 'Évolution favorable dans la grande majorité des cas en quelques jours à quelques semaines. Risque de récidives ou de passage à une lombalgie chronique si la sédentarité ou les contraintes persistent.',
+          keyTitle: 'À ne pas confondre avec une sciatique',
+          keyText: 'Dans le lumbago, la douleur reste localisée dans le bas du dos et les racines nerveuses ne sont pas comprimées.'
+        },
+        sciatique: {
+          badge: '2. Sciatique (manifestation douloureuse)',
+          sliderLabel: 'Intensité illustrative de l\'irritation nerveuse',
+          def: 'La sciatique est une manifestation douloureuse (un symptôme, et non une maladie unique) qui suit le trajet du nerf sciatique depuis le bas du dos jusqu\'au membre inférieur. Elle résulte d\'une irritation ou d\'une compression d\'une racine nerveuse (souvent L5 ou S1). Une hernie discale en est une cause fréquente, mais il existe d\'autres causes possibles : grossesse (prise de poids, cambrure lombaire modifiée, relâchement ligamentaire, pression utérine), arthrose lombaire / rétrécissement du canal lombaire, syndrome du muscle piriforme ou glissement vertébral.',
+          prev: 'Facteurs de risque possibles : sollicitations lombaires répétées, vibrations, postures contraignantes prolongées. Prévention : aménager les postes de travail, limiter les efforts en flexion-torsion, consulter rapidement en cas de signes de gravité.',
+          signes: 'Douleur irradiant depuis le bas du dos vers la fesse, l\'arrière de la cuisse, le mollet et parfois jusqu\'au pied ; fourmillements ou engourdissements possibles sur ce trajet.',
+          fonct: 'Gêne à la marche, à la station assise ou debout prolongée, difficultés pour monter les escaliers ou se chausser.',
+          sequelles: 'Guérison le plus souvent en quelques semaines. Complications rares mais urgentes : perte de force musculaire (sciatique paralysante) ou troubles urinaires/sensitifs du périnée (syndrome de la queue de cheval) nécessitant une prise en charge médicale immédiate.',
+          keyTitle: 'Distinction essentielle : symptôme vs cause',
+          keyText: 'La sciatique désigne la douleur sur le trajet du nerf. La hernie discale est l\'une de ses causes possibles, au même titre que la grossesse, l\'arthrose lombaire ou le syndrome du piriforme.'
+        },
+        tassement: {
+          badge: '3. Tassement discal (pincement du disque)',
+          sliderLabel: 'Diminution illustrative de la hauteur du disque',
+          def: 'Le tassement discal (ou pincement discal) est une diminution progressive de la hauteur d\'un disque intervertébral, liée à sa déshydratation naturelle avec l\'âge et/ou à des contraintes mécaniques répétées. Attention : ne pas le confondre avec un tassement vertébral, qui est une fracture de l\'os de la vertèbre.',
+          prev: 'Facteurs associés possibles : vieillissement naturel, manutentions lourdes répétées, vibrations mécaniques, sédentarité. Prévention : aides mécaniques à la manutention, renforcement musculaire du dos et des abdominaux, hydratation et activité physique régulière.',
+          signes: 'Souvent silencieux (sans douleur). Lorsqu\'il est symptomatique : douleurs lombaires chroniques ou intermittentes, raideur matinale ou après un effort.',
+          fonct: 'Diminution progressive de la souplesse lombaire et moindre tolérance aux stations debout prolongées ou aux ports de charges répétés.',
+          sequelles: 'Perte durable d\'amortissement du disque pouvant favoriser une arthrose des articulations postérieures ou un rétrécissement progressif de l\'espace de sortie des nerfs.',
+          keyTitle: 'Disque ≠ Os de la vertèbre',
+          keyText: 'Le tassement discal concerne le coussinet (disque) qui s\'amincit ; les vertèbres osseuses restent intactes mais se rapprochent l\'une de l\'autre.'
+        },
+        hernie: {
+          badge: '4. Hernie discale',
+          sliderLabel: 'Progression : Sain → Fissure → Protrusion → Hernie',
+          def: 'La hernie discale correspond au déplacement d\'une partie du matériel discal (le noyau pulpeux) au-delà des limites habituelles du disque, à travers une fissure de l\'anneau fibreux. Elle peut exister sans provoquer aucun symptôme. Lorsqu\'elle entre en contact avec une racine nerveuse voisine, elle peut provoquer une irritation ou une compression (et être alors une cause de sciatique).',
+          prev: 'Facteurs de risque possibles : vieillissement discal, efforts brusques en flexion-torsion, port de charges lourdes, tabagisme. Prévention : techniques de manutention adaptées, organisation ergonomique du travail, renforcement musculaire régulier.',
+          signes: 'Parfois aucun symptôme (découverte fortuite). Si une racine nerveuse est irritée : douleur lombaire et/ou douleur irradiante dans la jambe (sciatique ou cruralgie), picotements.',
+          fonct: 'En cas de crise douloureuse : limitation des déplacements, difficulté à rester assis ou à porter des charges, parfois arrêt de travail temporaire.',
+          sequelles: 'Résorption ou stabilisation fréquente avec le traitement médical. Complications possibles en cas de compression sévère : douleur chronique, déficit moteur persistant ou, exceptionnellement, syndrome de la queue de cheval (urgence).',
+          keyTitle: 'Un seul noyau qui se déforme',
+          keyText: 'Observez la coupe de profil et la coupe axiale : le matériel du noyau migre de manière continue à travers la fissure de l\'anneau fibreux (ce n\'est pas un deuxième noyau séparé).'
+        }
+      };
+
+      const pathoState = { mode: 'sain', intensity: 75, compare: false };
+
+      // Helper SVG : dessine un bloc de 3 vertèbres lombaires (L3-L4-L5) avec disques et nerfs
+      function buildLumbarProfileGroup(ox, oy, sc, mode, k, showLabels) {
+        const discH = mode === 'tassement' ? (24 - 14 * k) : 24;
+        const vH = 48;
+        const vW = 86;
+        // 3 vertèbres : L3 (haut), L4 (milieu), L5 (bas)
+        const yL4 = 0;
+        const yL3 = -vH - discH;
+        const yL5 = vH + discH;
+
+        let g = `<g transform="translate(${ox},${oy}) scale(${sc})">`;
+
+        // Canal vertébral et queue de cheval (à gauche = arrière)
+        const canalX = -vW / 2 - 20;
+        g += `<rect x="${canalX - 10}" y="${yL3 - 10}" width="20" height="${vH * 3 + discH * 2 + 20}" rx="5" fill="#fef9c3" stroke="#eab308" stroke-width="1" opacity="0.7"/>`;
+        [-4, 0, 4].forEach(dx => {
+          g += `<line x1="${canalX + dx}" y1="${yL3 - 8}" x2="${canalX + dx}" y2="${yL5 + vH + 8}" stroke="#eab308" stroke-width="2.6"/>`;
+        });
+
+        // Racines nerveuses sortant entre L3-L4 et L4-L5
+        const r1Y = -discH / 2;
+        const r2Y = vH + discH / 2;
+        const hitLower = (mode === 'hernie' && k > 0.55);
+        g += `<path d="M${canalX},${r1Y} Q${canalX - 18},${r1Y + 8} ${canalX - 42},${r1Y + 26}" fill="none" stroke="#ca8a04" stroke-width="5.5" stroke-linecap="round"/>`;
+        g += `<path d="M${canalX},${r2Y} Q${canalX - 18},${r2Y + 8} ${canalX - 42},${r2Y + 26}" fill="none" stroke="${hitLower ? '#dc2626' : '#ca8a04'}" stroke-width="5.5" stroke-linecap="round"/>`;
+
+        // 3 Vertèbres lombaires (L3, L4, L5) — Orange anatomique
+        [
+          { y: yL3, lbl: 'L3' },
+          { y: yL4, lbl: 'L4' },
+          { y: yL5, lbl: 'L5' }
+        ].forEach(v => {
+          // Apophyse épineuse épaisse et horizontale (à gauche = dos)
+          g += `<path d="M${-vW / 2 - 28},${v.y + 12} L${-vW / 2 - 64},${v.y + 16} L${-vW / 2 - 62},${v.y + 34} L${-vW / 2 - 28},${v.y + 34} Z" fill="#e67e22" stroke="#a3540f" stroke-width="1.5"/>`;
+          // Corps vertébral
+          g += `<rect x="${-vW / 2}" y="${v.y}" width="${vW}" height="${vH}" rx="8" fill="#e67e22" stroke="#a3540f" stroke-width="1.8"/>`;
+          g += `<rect x="${-vW / 2 + 7}" y="${v.y + 7}" width="${vW - 14}" height="${vH - 14}" rx="4" fill="#ffffff" opacity="0.18"/>`;
+          g += `<text x="0" y="${v.y + vH / 2 + 4}" text-anchor="middle" font-family="Verdana, sans-serif" font-size="12" font-weight="700" fill="#ffffff">${v.lbl}</text>`;
+        });
+
+        // Disque supérieur (L3-L4, toujours sain pour repère)
+        g += `<rect x="${-vW / 2 + 3}" y="${-discH}" width="${vW - 6}" height="${discH}" rx="6" fill="#cbd5e1" stroke="#64748b" stroke-width="1.5"/>`;
+        g += `<ellipse cx="0" cy="${-discH / 2}" rx="20" ry="${Math.max(4, discH * 0.30)}" fill="#38bdf8" stroke="#0284c7" stroke-width="1.2"/>`;
+
+        // Disque inférieur (L4-L5 : siège de l'atteinte si tassement ou hernie)
+        const dTop = vH;
+        const dMid = vH + discH / 2;
+        const herniation = mode === 'hernie' ? k : 0;
+        const bulge = herniation > 0.25 ? (herniation - 0.25) * 34 : 0;
+
+        // Anneau fibreux lamellaire (L4-L5)
+        if (bulge > 1) {
+          g += `<path d="M${-vW / 2 + 3},${dTop} L${vW / 2 - 3},${dTop} Q${vW / 2 + 2},${dMid} ${vW / 2 - 3},${dTop + discH} L${-vW / 2 + 3},${dTop + discH} C${-vW / 2 - bulge * 0.6},${dTop + discH} ${-vW / 2 - bulge * 1.15},${dMid + 5} ${-vW / 2 - bulge},${dMid} C${-vW / 2 - bulge * 1.15},${dMid - 5} ${-vW / 2 - bulge * 0.6},${dTop} ${-vW / 2 + 3},${dTop} Z" fill="#cbd5e1" stroke="#64748b" stroke-width="1.6"/>`;
+        } else {
+          g += `<rect x="${-vW / 2 + 3}" y="${dTop}" width="${vW - 6}" height="${discH}" rx="5" fill="${mode === 'tassement' ? '#94a3b8' : '#cbd5e1'}" stroke="#64748b" stroke-width="1.5"/>`;
+        }
+
+        // Fissure dans l'anneau fibreux dès k > 0.15 en mode hernie
+        if (herniation > 0.15) {
+          g += `<line x1="-10" y1="${dMid}" x2="${(-vW / 2 - bulge * 0.5).toFixed(1)}" y2="${dMid}" stroke="#475569" stroke-width="${(1.8 + herniation * 2.5).toFixed(1)}"/>`;
+        }
+
+        // Noyau pulpeux UNIQUE (migration continue sans second noyau séparé)
+        const nucH = Math.max(3.5, discH * 0.30);
+        if (herniation > 0.2) {
+          const tipX = -vW / 2 - bulge * 0.96;
+          g += `<path d="M20,${dMid} C20,${dMid - nucH} -8,${dMid - nucH} -20,${dMid - nucH * 0.35} C${-vW / 2},${dMid - nucH * 0.25} ${tipX},${dMid - nucH * 0.8} ${tipX},${dMid} C${tipX},${dMid + nucH * 0.8} ${-vW / 2},${dMid + nucH * 0.25} -20,${dMid + nucH * 0.35} C-8,${dMid + nucH} 20,${dMid + nucH} 20,${dMid} Z" fill="#38bdf8" stroke="#0284c7" stroke-width="1.4"/>`;
+        } else {
+          g += `<ellipse cx="0" cy="${dMid}" rx="20" ry="${nucH}" fill="${mode === 'tassement' ? '#7dd3fc' : '#38bdf8'}" stroke="#0284c7" stroke-width="1.2"/>`;
+        }
+
+        // Zone de contact nerveux en mode hernie avancée
+        if (hitLower) {
+          g += `<circle cx="${canalX + 2}" cy="${r2Y}" r="13" fill="#ef4444" class="pain-pulse"/>`;
+        }
+
+        // Muscles lombaires contracturés en mode LUMBAGO
+        if (mode === 'lumbago') {
+          const op = 0.20 + 0.45 * k;
+          g += `<ellipse cx="${-vW / 2 - 54}" cy="${vH / 2 + 12}" rx="22" ry="76" fill="#dc2626" opacity="${op.toFixed(2)}" stroke="#991b1b" stroke-width="2" stroke-dasharray="5 3"/>`;
+          g += `<circle cx="${-vW / 2 - 54}" cy="${vH / 2 + 12}" r="${(26 + 10 * k).toFixed(1)}" fill="#ea580c" class="pain-pulse"/>`;
+        }
+
+        // Légendes si demandées
+        if (showLabels) {
+          g += `<g font-family="Verdana, sans-serif" font-size="11" font-weight="700" fill="#1e293b">`;
+          g += `<line x1="22" y1="${dMid}" x2="72" y2="${dMid - 14}" stroke="#0284c7" stroke-width="1.4"/><text x="76" y="${dMid - 10}">Noyau pulpeux</text>`;
+          g += `<line x1="36" y1="${dTop + discH}" x2="72" y2="${dMid + 18}" stroke="#475569" stroke-width="1.4"/><text x="76" y="${dMid + 22}">Anneau fibreux</text>`;
+          g += `<line x1="${canalX}" y1="${yL3 + 12}" x2="${canalX - 50}" y2="${yL3 - 4}" stroke="#a16207" stroke-width="1.4"/><text x="${canalX - 54}" y="${yL3}" text-anchor="end">Queue de cheval</text>`;
+          if (mode === 'lumbago') {
+            g += `<text x="${-vW / 2 - 84}" y="${vH / 2 + 8}" text-anchor="end" fill="#991b1b">Muscles lombaires</text>`;
+            g += `<text x="${-vW / 2 - 84}" y="${vH / 2 + 22}" text-anchor="end" fill="#991b1b">contracturés</text>`;
+            g += `<text x="${canalX - 46}" y="${r2Y + 34}" text-anchor="end" fill="#1b8a5a">Nerfs libres</text>`;
+          } else if (mode === 'tassement') {
+            g += `<line x1="48" y1="${dTop}" x2="48" y2="${dTop + discH}" stroke="#b91c1c" stroke-width="2.2"/>`;
+            g += `<text x="76" y="${dTop - 22}" fill="#b91c1c">Hauteur diminuée</text>`;
+          } else if (mode === 'hernie') {
+            g += `<text x="${-vW / 2 - 68}" y="${dMid + 4}" text-anchor="end" fill="#b91c1c">${k < 0.25 ? 'Fissure anneau' : (k < 0.55 ? 'Protrusion' : 'Hernie discale')}</text>`;
+          } else {
+            g += `<text x="${canalX - 46}" y="${r2Y + 34}" text-anchor="end" fill="#1b8a5a">Racines libres</text>`;
+          }
+          g += `</g>`;
+        }
+
+        g += `</g>`;
+        return g;
+      }
+
+      // Helper SVG : Coupe axiale (vue de dessus) d'un disque lombaire pour la Hernie discale
+      function buildHerniaAxialView(ox, oy, k) {
+        const bulge = k > 0.25 ? (k - 0.25) * 28 : 0;
+        let g = `<g transform="translate(${ox},${oy})">`;
+        g += `<rect x="-92" y="-110" width="184" height="225" rx="12" fill="#ffffff" stroke="#d7e1ea" stroke-width="1.5"/>`;
+        g += `<text x="0" y="-90" text-anchor="middle" font-family="Verdana, sans-serif" font-size="11" font-weight="700" fill="#144f78">Coupe axiale (dessus)</text>`;
+        g += `<text x="0" y="-76" text-anchor="middle" font-family="Verdana, sans-serif" font-size="9.5" fill="#64748b">▲ Avant (ventre)</text>`;
+
+        // Anneau fibreux lamellaire (cercles concentriques)
+        g += `<ellipse cx="0" cy="-14" rx="58" ry="42" fill="#cbd5e1" stroke="#64748b" stroke-width="1.8"/>`;
+        g += `<ellipse cx="0" cy="-14" rx="46" ry="32" fill="none" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 3"/>`;
+        g += `<ellipse cx="0" cy="-14" rx="34" ry="23" fill="none" stroke="#94a3b8" stroke-width="1.2"/>`;
+
+        // Fissure postéro-latérale droite vers la racine nerveuse
+        if (k > 0.15) {
+          g += `<line x1="6" y1="-6" x2="${(28 + bulge * 0.5).toFixed(1)}" y2="${(22 + bulge * 0.7).toFixed(1)}" stroke="#475569" stroke-width="${(2 + k * 2.5).toFixed(1)}"/>`;
+        }
+
+        // Noyau pulpeux unique qui migre en continu vers l'arrière-droit
+        if (k > 0.2) {
+          const tx = 26 + bulge * 0.65;
+          const ty = 18 + bulge * 0.85;
+          g += `<path d="M-20,-14 C-20,-28 18,-28 20,-14 C22,-4 18,0 ${tx},${ty - 4} C${tx + 10},${ty + 6} ${tx - 6},${ty + 14} ${tx - 10},${ty + 4} C-2,2 -20,2 -20,-14 Z" fill="#38bdf8" stroke="#0284c7" stroke-width="1.5"/>`;
+        } else {
+          g += `<ellipse cx="0" cy="-14" rx="21" ry="14" fill="#38bdf8" stroke="#0284c7" stroke-width="1.4"/>`;
+        }
+
+        // Canal vertébral & Queue de cheval à l'arrière (+y)
+        g += `<circle cx="0" cy="48" r="21" fill="#fef9c3" stroke="#ca8a04" stroke-width="1.5"/>`;
+        [-6, 0, 6].forEach(dx => {
+          g += `<circle cx="${dx}" cy="46" r="2.8" fill="#eab308"/>`;
+          g += `<circle cx="${dx}" cy="53" r="2.5" fill="#eab308"/>`;
+        });
+
+        // Racines nerveuses sortant gauche et droite
+        g += `<path d="M-16,42 L-56,28" stroke="#ca8a04" stroke-width="5" stroke-linecap="round"/>`;
+        const isHit = k > 0.55;
+        g += `<path d="M16,42 L56,28" stroke="${isHit ? '#dc2626' : '#ca8a04'}" stroke-width="5" stroke-linecap="round"/>`;
+        if (isHit) {
+          g += `<circle cx="34" cy="36" r="11" fill="#ef4444" class="pain-pulse"/>`;
+        }
+
+        // Apophyse épineuse en bas
+        g += `<path d="M-12,68 L12,68 L8,96 L-8,96 Z" fill="#e67e22" stroke="#a3540f" stroke-width="1.3"/>`;
+        g += `<text x="0" y="109" text-anchor="middle" font-family="Verdana, sans-serif" font-size="9.5" fill="#64748b">▼ Arrière (dos)</text>`;
+        g += `</g>`;
+        return g;
+      }
+
+      // Helper SVG : Schéma indépendant de la SCIATIQUE (bassin + membre inférieur + trajet animé)
+      function buildSciaticaView(k, showCompare) {
+        let svg = '';
+        const shiftX = showCompare ? 70 : 0;
+
+        // Colonne lombaire + bassin + membre inférieur (vue postéro-latérale)
+        svg += `<g transform="translate(${shiftX},0)">`;
+        // Silhouette bassin + fesse + jambe + pied
+        svg += `<path d="M170,40 L255,40 C272,85 278,125 270,165 L254,285 L258,342 L286,356 C292,360 288,370 276,370 L226,370 L222,285 L212,188 L196,188 L186,285 L182,370 L146,370 L152,285 L146,165 C140,125 148,85 170,40 Z" fill="rgba(148,163,184,0.18)" stroke="#64748b" stroke-width="1.8"/>`;
+
+        // Vertèbres lombaires L4-L5 + Sacrum dans le bas du dos
+        svg += `<rect x="196" y="48" width="28" height="15" rx="3" fill="#e67e22" stroke="#a3540f"/>`;
+        svg += `<rect x="195" y="68" width="30" height="16" rx="3" fill="#e67e22" stroke="#a3540f"/>`;
+        svg += `<polygon points="193,90 227,90 210,128" fill="#7b5ea7" stroke="#4f3b6e"/>`;
+
+        // Nerf sciatique sain (jambe gauche) en jaune discret
+        svg += `<path d="M204,88 Q178,118 172,175 Q168,245 168,350" fill="none" stroke="#eab308" stroke-width="3.5" opacity="0.65"/>`;
+
+        // Trajet du nerf sciatique irrité (jambe droite) : L4-S1 -> Fesse -> Arrière cuisse -> Mollet -> Pied
+        const op = 0.25 + 0.75 * k;
+        svg += `<path d="M216,78 Q246,110 245,168 Q242,245 240,338 Q248,356 274,362" fill="none" stroke="#dc2626" stroke-width="${(3 + 3.5 * k).toFixed(1)}" opacity="${op.toFixed(2)}" class="sciatica-flow"/>`;
+        // Point d'irritation radiculaire
+        svg += `<circle cx="218" cy="80" r="${(7 + 6 * k).toFixed(1)}" fill="#ef4444" class="pain-pulse"/>`;
+
+        // Légendes du trajet
+        svg += `<g font-family="Verdana, sans-serif" font-size="11" font-weight="700" fill="#1e293b">`;
+        svg += `<line x1="226" y1="80" x2="315" y2="62" stroke="#b91c1c" stroke-width="1.5"/>`;
+        svg += `<text x="320" y="65" fill="#991b1b">Racines L4–S1 irritées</text>`;
+
+        svg += `<line x1="248" y1="138" x2="315" y2="128" stroke="#b91c1c" stroke-width="1.5"/>`;
+        svg += `<text x="320" y="132">1. Fesse</text>`;
+
+        svg += `<line x1="244" y1="210" x2="315" y2="200" stroke="#b91c1c" stroke-width="1.5"/>`;
+        svg += `<text x="320" y="204">2. Arrière de la cuisse</text>`;
+
+        svg += `<line x1="241" y1="286" x2="315" y2="278" stroke="#b91c1c" stroke-width="1.5"/>`;
+        svg += `<text x="320" y="282">3. Mollet / jambe</text>`;
+
+        svg += `<line x1="274" y1="362" x2="315" y2="352" stroke="#b91c1c" stroke-width="1.5"/>`;
+        svg += `<text x="320" y="356">4. Jusqu'au pied</text>`;
+        svg += `</g>`;
+
+        // Encadré des causes multiples dans le SVG
+        svg += `<rect x="315" y="15" width="166" height="32" rx="8" fill="#fef3e8" stroke="#f3c194"/>`;
+        svg += `<text x="398" y="35" text-anchor="middle" font-family="Verdana, sans-serif" font-size="10.5" font-weight="700" fill="#9c480f">Trajet de la douleur</text>`;
+        svg += `</g>`;
+
+        // Comparaison saine à gauche si activée
+        if (showCompare) {
+          svg += `<rect x="10" y="16" width="142" height="175" rx="10" fill="#e8f5ee" stroke="#9bd3b9" stroke-width="1.5"/>`;
+          svg += `<text x="81" y="35" text-anchor="middle" font-family="Verdana, sans-serif" font-size="10.5" font-weight="700" fill="#136340">Repère : Nerf libre</text>`;
+          svg += buildLumbarProfileGroup(95, 108, 0.44, 'sain', 0, false);
+        }
+        return svg;
+      }
+
+      function renderPathologies() {
+        const mode = pathoState.mode;
+        const k = mode === 'sain' ? 0 : pathoState.intensity / 100;
+        const showComp = pathoState.compare && mode !== 'sain';
+        let svg = '';
+
+        if (mode === 'sciatique') {
+          svg = buildSciaticaView(k, showComp);
+        } else if (mode === 'hernie') {
+          // Double vue : Profil agrandi à gauche + Coupe axiale à droite
+          if (showComp) {
+            svg += `<rect x="8" y="12" width="128" height="156" rx="10" fill="#e8f5ee" stroke="#9bd3b9" stroke-width="1.5"/>`;
+            svg += `<text x="72" y="30" text-anchor="middle" font-family="Verdana, sans-serif" font-size="10" font-weight="700" fill="#136340">Repère sain</text>`;
+            svg += buildLumbarProfileGroup(82, 94, 0.39, 'sain', 0, false);
+            svg += buildLumbarProfileGroup(252, 195, 0.78, 'hernie', k, false);
+            svg += buildHerniaAxialView(456, 195, k);
+          } else {
+            svg += buildLumbarProfileGroup(215, 195, 0.92, 'hernie', k, true);
+            svg += buildHerniaAxialView(456, 195, k);
+          }
+          svg += `<text x="${showComp ? 252 : 215}" y="22" text-anchor="middle" font-family="Verdana, sans-serif" font-size="11" font-weight="700" fill="#144f78">Vue de profil (L3–L5)</text>`;
+        } else {
+          // Disque sain, Lumbago, Tassement discal
+          if (showComp) {
+            svg += `<rect x="10" y="14" width="146" height="175" rx="10" fill="#e8f5ee" stroke="#9bd3b9" stroke-width="1.5"/>`;
+            svg += `<text x="83" y="33" text-anchor="middle" font-family="Verdana, sans-serif" font-size="10.5" font-weight="700" fill="#136340">Repère : Disque sain</text>`;
+            svg += buildLumbarProfileGroup(98, 106, 0.45, 'sain', 0, false);
+            svg += buildLumbarProfileGroup(348, 192, 0.95, mode, k, true);
+          } else {
+            svg += buildLumbarProfileGroup(285, 192, 1.0, mode, k, true);
+          }
+        }
+
+        pathoSvg.innerHTML = svg;
+      }
+
+      function updatePathoUI() {
+        const d = PATHO_DATA[pathoState.mode];
+        document.getElementById('pathoTitleBadge').textContent = d.badge;
+        document.getElementById('pathoSliderLabel').textContent = d.sliderLabel;
+        document.getElementById('pathoDefText').textContent = d.def;
+        document.getElementById('pathoPrevText').textContent = d.prev;
+        document.getElementById('pathoSignesText').textContent = d.signes;
+        document.getElementById('pathoFonctText').textContent = d.fonct;
+        document.getElementById('pathoSequellesText').textContent = d.sequelles;
+        document.getElementById('pathoKeyNoteTitle').textContent = d.keyTitle;
+        document.getElementById('pathoKeyNoteText').textContent = d.keyText;
+
+        const isSain = pathoState.mode === 'sain';
+        document.getElementById('pathoSliderBlock').style.opacity = isSain ? '0.45' : '1';
+        pathoSlider.disabled = isSain;
+        pathoSliderVal.textContent = isSain ? 'Référence' : pathoState.intensity + ' %';
+        document.getElementById('pathoCompareWrap').style.visibility = isSain ? 'hidden' : 'visible';
+        renderPathologies();
+      }
+
+      document.querySelectorAll('#pathoButtons .ctrl-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#pathoButtons .ctrl-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          pathoState.mode = btn.dataset.patho;
+          updatePathoUI();
+        });
+      });
+      pathoSlider.addEventListener('input', () => {
+        pathoState.intensity = parseInt(pathoSlider.value, 10);
+        pathoSliderVal.textContent = pathoState.intensity + ' %';
+        renderPathologies();
+      });
+      chkPathoCompare.addEventListener('change', () => {
+        pathoState.compare = chkPathoCompare.checked;
+        renderPathologies();
+      });
+
+      /* =====================================================================
+         ONGLET 4 : SIMULATEUR BIOMÉCANIQUE DE PORT DE CHARGES (CONSERVÉ)
+         Personnage humain SVG dynamique + Graphique dynamique
+         ===================================================================== */
+      const loadSvg = document.getElementById('loadSvg');
+      const chartCanvas = document.getElementById('chartCanvas');
+      const sliderMass = document.getElementById('sliderMass');
+      const sliderDist = document.getElementById('sliderDist');
+      const sliderAngle = document.getElementById('sliderAngle');
+
+      const MODEL = { d_ref: 0.20, L_tronc: 0.50, M_haut: 35, L_CG: 0.26 };
+      const loadState = { mass: 10, distCm: 10, angle: 30 };
+
+      function computeBiomechanics(mass, distCm, angleDeg) {
+        const rad = angleDeg * Math.PI / 180;
+        const e = distCm / 100;
+        const d_charge = MODEL.d_ref + MODEL.L_tronc * Math.sin(rad) + e;
+        const effetCharge = mass * (d_charge / MODEL.d_ref);
+        const effetHautCorps = MODEL.M_haut * (MODEL.L_CG * Math.sin(rad) / MODEL.d_ref);
+        return { d_charge, effetCharge, effetDos: effetCharge + effetHautCorps };
+      }
+
+      function formatFr(n) {
+        return n.toFixed(1).replace('.', ',');
+      }
+
+      function solveArmIK(sx, sy, hx, hy, L1, L2) {
+        let dx = hx - sx;
+        let dy = hy - sy;
+        let dist = Math.hypot(dx, dy);
+        const maxR = L1 + L2 - 2;
+        const minR = Math.abs(L1 - L2) + 4;
+        if (dist > maxR) {
+          dx = (dx / dist) * maxR;
+          dy = (dy / dist) * maxR;
+          hx = sx + dx;
+          hy = sy + dy;
+          dist = maxR;
+        } else if (dist < minR) {
+          dist = minR;
+        }
+        const cosA = Math.max(-1, Math.min(1, (L1 * L1 + dist * dist - L2 * L2) / (2 * L1 * dist)));
+        const elbowAngle = Math.atan2(dy, dx) + Math.acos(cosA);
+        return {
+          ex: sx + Math.cos(elbowAngle) * L1,
+          ey: sy + Math.sin(elbowAngle) * L1,
+          hx, hy
+        };
+      }
+
+      function renderLoadScene() {
+        const res = computeBiomechanics(loadState.mass, loadState.distCm, loadState.angle);
+        const rad = loadState.angle * Math.PI / 180;
+        const pxPerM = 178;
+        const groundY = 304;
+        const pivotX = 148;
+        const hipY = groundY - 0.84 * pxPerM;
+        const pivotY = hipY - 0.08 * pxPerM;
+
+        const kneeBend = 0.08 * Math.sin(rad);
+        const ankleX = pivotX + 0.04 * pxPerM;
+        const kneeX = pivotX + (0.11 + kneeBend * 0.5) * pxPerM;
+        const kneeY = groundY - 0.44 * pxPerM;
+
+        // Tronc
+        const shX = pivotX + MODEL.L_tronc * pxPerM * Math.sin(rad);
+        const shY = pivotY - MODEL.L_tronc * pxPerM * Math.cos(rad);
+
+        // Tête
+        const headX = shX + 0.185 * pxPerM * Math.sin(rad * 0.82);
+        const headY = shY - 0.185 * pxPerM * Math.cos(rad * 0.82);
+
+        // Charge & Cinématique inverse du bras
+        const boxCenterX = pivotX + res.d_charge * pxPerM;
+        const horizFromSh = (MODEL.d_ref + loadState.distCm / 100) * pxPerM;
+        const armLen = 0.66 * pxPerM;
+        const maxVert = Math.sqrt(Math.max(100, armLen * armLen - horizFromSh * horizFromSh));
+        const desiredDrop = Math.min(maxVert * 0.88, (0.40 - 0.22 * (loadState.distCm / 40)) * pxPerM);
+        const handY = Math.min(groundY - 26, shY + desiredDrop);
+        const arm = solveArmIK(shX, shY, boxCenterX - 10, handY, 0.34 * pxPerM, 0.32 * pxPerM);
+
+        const boxSize = 28 + (loadState.mass / 25) * 18;
+        const bx = boxCenterX - boxSize / 2;
+        const by = arm.hy - boxSize / 2;
+        const arrowY = groundY - 12;
+        const midArrowX = (pivotX + boxCenterX) / 2;
+        const distCm = Math.round(res.d_charge * 100);
+
+        let svg = '';
+        // Sol
+        svg += `<line x1="20" y1="${groundY}" x2="520" y2="${groundY}" stroke="#94a3b8" stroke-width="2"/>`;
+
+        // Jambe & chaussure
+        svg += `<polyline points="${pivotX},${hipY} ${kneeX.toFixed(1)},${kneeY.toFixed(1)} ${ankleX.toFixed(1)},${groundY - 6}" fill="none" stroke="#334155" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>`;
+        svg += `<rect x="${(ankleX - 10).toFixed(1)}" y="${groundY - 12}" width="36" height="12" rx="5" fill="#1e293b"/>`;
+
+        // Bassin
+        svg += `<ellipse cx="${pivotX}" cy="${hipY}" rx="17" ry="14" fill="#475569"/>`;
+
+        // Tronc + repère colonne interne
+        svg += `<line x1="${pivotX}" y1="${pivotY}" x2="${shX.toFixed(1)}" y2="${shY.toFixed(1)}" stroke="#1d6fa5" stroke-width="22" stroke-linecap="round"/>`;
+        svg += `<line x1="${pivotX}" y1="${pivotY}" x2="${shX.toFixed(1)}" y2="${shY.toFixed(1)}" stroke="#fde047" stroke-width="3" stroke-dasharray="5 3"/>`;
+
+        // Tête
+        svg += `<circle cx="${headX.toFixed(1)}" cy="${headY.toFixed(1)}" r="19" fill="#fdba74" stroke="#9a3412" stroke-width="1.6"/>`;
+
+        // Bras articulé (épaule -> coude -> poignet)
+        svg += `<polyline points="${shX.toFixed(1)},${shY.toFixed(1)} ${arm.ex.toFixed(1)},${arm.ey.toFixed(1)} ${arm.hx.toFixed(1)},${arm.hy.toFixed(1)}" fill="none" stroke="#1b8a5a" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>`;
+        svg += `<circle cx="${shX.toFixed(1)}" cy="${shY.toFixed(1)}" r="4.5" fill="#ffffff" stroke="#1b8a5a" stroke-width="1.6"/>`;
+        svg += `<circle cx="${arm.ex.toFixed(1)}" cy="${arm.ey.toFixed(1)}" r="4.5" fill="#ffffff" stroke="#1b8a5a" stroke-width="1.6"/>`;
+
+        // Charge (caisse)
+        if (loadState.mass > 0) {
+          svg += `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${boxSize.toFixed(1)}" height="${boxSize.toFixed(1)}" rx="6" fill="#d96b1f" stroke="#7c2d12" stroke-width="2"/>`;
+          svg += `<text x="${boxCenterX.toFixed(1)}" y="${(arm.hy + 4).toFixed(1)}" text-anchor="middle" font-family="Verdana, sans-serif" font-size="11.5" font-weight="700" fill="#ffffff">${loadState.mass} kg</text>`;
+        } else {
+          svg += `<circle cx="${boxCenterX.toFixed(1)}" cy="${arm.hy.toFixed(1)}" r="8" fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="3 2"/>`;
+        }
+
+        // Pivot lombaire L5-S1
+        svg += `<circle cx="${pivotX}" cy="${pivotY}" r="9" fill="#e67e22" stroke="#ffffff" stroke-width="2"/>`;
+        svg += `<line x1="${pivotX - 9}" y1="${pivotY}" x2="96" y2="${pivotY - 28}" stroke="#d96b1f" stroke-width="1.6"/>`;
+        svg += `<rect x="10" y="${pivotY - 42}" width="92" height="22" rx="6" fill="#fef3e8" stroke="#d96b1f"/>`;
+        svg += `<text x="56" y="${pivotY - 27}" text-anchor="middle" font-family="Verdana, sans-serif" font-size="10" font-weight="700" fill="#9c480f">Pivot L5–S1</text>`;
+
+        // Cote horizontale d_charge
+        svg += `<line x1="${pivotX}" y1="${pivotY + 10}" x2="${pivotX}" y2="${arrowY + 4}" stroke="#1d6fa5" stroke-width="1.3" stroke-dasharray="4 4"/>`;
+        svg += `<line x1="${boxCenterX.toFixed(1)}" y1="${(arm.hy + boxSize / 2 + 2).toFixed(1)}" x2="${boxCenterX.toFixed(1)}" y2="${arrowY + 4}" stroke="#1d6fa5" stroke-width="1.3" stroke-dasharray="4 4"/>`;
+        svg += `<line x1="${pivotX + 3}" y1="${arrowY}" x2="${(boxCenterX - 3).toFixed(1)}" y2="${arrowY}" stroke="#1d6fa5" stroke-width="2.4"/>`;
+        svg += `<polygon points="${pivotX},${arrowY} ${pivotX + 8},${arrowY - 4} ${pivotX + 8},${arrowY + 4}" fill="#1d6fa5"/>`;
+        svg += `<polygon points="${boxCenterX.toFixed(1)},${arrowY} ${(boxCenterX - 8).toFixed(1)},${arrowY - 4} ${(boxCenterX - 8).toFixed(1)},${arrowY + 4}" fill="#1d6fa5"/>`;
+        svg += `<rect x="${(midArrowX - 38).toFixed(1)}" y="${arrowY - 22}" width="76" height="18" rx="5" fill="#eaf3fa" stroke="#1d6fa5"/>`;
+        svg += `<text x="${midArrowX.toFixed(1)}" y="${arrowY - 9}" text-anchor="middle" font-family="Verdana, sans-serif" font-size="10.5" font-weight="700" fill="#144f78">d = ${distCm} cm</text>`;
+
+        loadSvg.innerHTML = svg;
+      }
+
+      function renderLoadChart() {
+        const { ctx, w, h } = setupCanvas(chartCanvas);
+        ctx.clearRect(0, 0, w, h);
+
+        const padL = 48, padR = 18, padT = 16, padB = 34;
+        const plotW = w - padL - padR;
+        const plotH = h - padT - padB;
+        const maxData = computeBiomechanics(loadState.mass, loadState.distCm, 90).effetDos;
+        const yMax = Math.max(60, Math.ceil(maxData / 25) * 25);
+
+        const xOf = deg => padL + (deg / 90) * plotW;
+        const yOf = val => padT + plotH - (val / yMax) * plotH;
+
+        ctx.save();
+        ctx.font = '10.5px Verdana, sans-serif';
+        ctx.fillStyle = '#475569';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+
+        for (let i = 0; i <= 4; i++) {
+          const val = (yMax / 4) * i;
+          const yy = yOf(val);
+          ctx.strokeStyle = i === 0 ? '#64748b' : '#e2e8f0';
+          ctx.lineWidth = i === 0 ? 1.5 : 1;
+          ctx.beginPath();
+          ctx.moveTo(padL, yy);
+          ctx.lineTo(w - padR, yy);
+          ctx.stroke();
+          ctx.fillText(Math.round(val), padL - 6, yy);
+        }
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        [0, 30, 60, 90].forEach(deg => {
+          const xx = xOf(deg);
+          ctx.strokeStyle = deg === 0 ? '#64748b' : '#e2e8f0';
+          ctx.lineWidth = deg === 0 ? 1.5 : 1;
+          ctx.beginPath();
+          ctx.moveTo(xx, padT);
+          ctx.lineTo(xx, padT + plotH);
+          ctx.stroke();
+          ctx.fillText(deg + '°', xx, padT + plotH + 6);
+        });
+
+        ctx.fillStyle = '#334155';
+        ctx.font = 'bold 10.5px Verdana, sans-serif';
+        ctx.fillText('Inclinaison du tronc (degrés)', padL + plotW / 2, h - 13);
+
+        ctx.save();
+        ctx.translate(13, padT + plotH / 2);
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillText('kg équivalents', 0, 0);
+        ctx.restore();
+
+        // Courbe bleue : Effet de la charge
+        ctx.beginPath();
+        for (let deg = 0; deg <= 90; deg += 2) {
+          const v = computeBiomechanics(loadState.mass, loadState.distCm, deg).effetCharge;
+          if (deg === 0) ctx.moveTo(xOf(deg), yOf(v));
+          else ctx.lineTo(xOf(deg), yOf(v));
+        }
+        ctx.strokeStyle = '#1d6fa5';
+        ctx.lineWidth = 2.8;
+        ctx.stroke();
+
+        // Courbe verte : Effet sur le dos
+        ctx.beginPath();
+        for (let deg = 0; deg <= 90; deg += 2) {
+          const v = computeBiomechanics(loadState.mass, loadState.distCm, deg).effetDos;
+          if (deg === 0) ctx.moveTo(xOf(deg), yOf(v));
+          else ctx.lineTo(xOf(deg), yOf(v));
+        }
+        ctx.strokeStyle = '#1b8a5a';
+        ctx.lineWidth = 2.8;
+        ctx.stroke();
+
+        // Repère vertical à l'angle sélectionné
+        const cur = computeBiomechanics(loadState.mass, loadState.distCm, loadState.angle);
+        const cx = xOf(loadState.angle);
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = '#d96b1f';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(cx, padT);
+        ctx.lineTo(cx, padT + plotH);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        [
+          { y: yOf(cur.effetCharge), color: '#1d6fa5' },
+          { y: yOf(cur.effetDos), color: '#1b8a5a' }
+        ].forEach(pt => {
+          ctx.beginPath();
+          ctx.arc(cx, pt.y, 5.5, 0, Math.PI * 2);
+          ctx.fillStyle = pt.color;
+          ctx.fill();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        });
+        ctx.restore();
+      }
+
+      function updateLoadUI() {
+        document.getElementById('valMass').textContent = loadState.mass + ' kg';
+        document.getElementById('valDist').textContent = loadState.distCm + ' cm';
+        document.getElementById('valAngle').textContent = loadState.angle + '°';
+
+        const res = computeBiomechanics(loadState.mass, loadState.distCm, loadState.angle);
+        document.getElementById('loadDistBadge').textContent = `Distance d_charge : ${Math.round(res.d_charge * 100)} cm`;
+        document.getElementById('kpiCharge').textContent = `${formatFr(res.effetCharge)} kg éq.`;
+        document.getElementById('kpiDos').textContent = `${formatFr(res.effetDos)} kg éq.`;
+        document.getElementById('explainRealMass').textContent = `${loadState.mass} kg`;
+
+        renderLoadScene();
+        renderLoadChart();
+      }
+
+      sliderMass.addEventListener('input', () => { loadState.mass = parseInt(sliderMass.value, 10); updateLoadUI(); });
+      sliderDist.addEventListener('input', () => { loadState.distCm = parseInt(sliderDist.value, 10); updateLoadUI(); });
+      sliderAngle.addEventListener('input', () => { loadState.angle = parseInt(sliderAngle.value, 10); updateLoadUI(); });
+      document.getElementById('btnPresetGood').addEventListener('click', () => {
+        loadState.distCm = 0; loadState.angle = 0;
+        sliderDist.value = '0'; sliderAngle.value = '0';
+        updateLoadUI();
+      });
+      document.getElementById('btnPresetRisk').addEventListener('click', () => {
+        loadState.distCm = 25; loadState.angle = 60;
+        sliderDist.value = '25'; sliderAngle.value = '60';
+        updateLoadUI();
+      });
+
+      /* =====================================================================
+         INITIALISATION & REDIMENSIONNEMENT RESPONSIVE
+         ===================================================================== */
+      window.addEventListener('resize', () => {
+        if (activeTab === 'anatomie') renderAnatomy();
+        if (activeTab === 'deformations') renderDeformations();
+        if (activeTab === 'pathologies') renderPathologies();
+        if (activeTab === 'charges') {
+          renderLoadScene();
+          renderLoadChart();
+        }
+      });
+
+      window.addEventListener('load', () => {
+        selectAnatomyRegion('all', false);
+        updateDeformUI();
+        updatePathoUI();
+        updateLoadUI();
+      });
+
+      /*
+        POUR ACTIVATION PWA SUR SERVEUR HTTPS :
+        if ('serviceWorker' in navigator && location.protocol === 'https:') {
+          window.addEventListener('load', () => {
+            navigator.serviceWorker.register('./sw.js').catch(() => {});
+          });
+        }
+      */
+    })();
+  </script>
+</body>
+</html>
