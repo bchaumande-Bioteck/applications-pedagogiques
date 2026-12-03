@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Jeu pédagogique autonome pour comprendre l’effet de serre renforcé par les activités humaines, niveau CAP.">
+<title>Mission Atmosphère · CAP</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1425;--panel:#131f35;--panel2:#1a2942;--line:#34435b;--text:#f1f5ff;--muted:#b7c5dc;--mint:#9ef2ce;--orange:#ffb881;--yellow:#ffe294;--blue:#8bc9ff;--pink:#eda7c8;--radius:24px}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}button,input,select{font:inherit}button,a,input,select{touch-action:manipulation}button{cursor:pointer}button:disabled{cursor:default}a{color:var(--blue)}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--yellow);outline-offset:5px}button{color:inherit}.skip{position:absolute;top:-100px;left:20px;z-index:10;background:var(--mint);color:var(--bg);padding:12px}.skip:focus{top:12px}main{max-width:1450px;margin:auto;padding:0 32px 32px}.topbar{max-width:1450px;margin:auto;padding:23px 32px;display:flex;align-items:center;justify-content:space-between;gap:20px;border-bottom:1px solid var(--line)}.brand{font-weight:800;letter-spacing:.04em;display:flex;align-items:center;gap:12px}.brandmark{width:37px;height:37px;display:grid;place-items:center;background:var(--mint);color:var(--bg);border-radius:50%;font-size:23px}.cap{color:var(--muted);font-size:.875rem;letter-spacing:.08em}.top-actions{display:flex;gap:10px;align-items:center}.quiet,.solid,.option,.preset{border:1px solid var(--line);border-radius:12px;background:var(--panel2);padding:10px 15px;min-height:44px;font-weight:650}.quiet{background:transparent;font-size:.875rem}.quiet:hover,.option:hover,.preset:hover{background:#263a54}.solid{background:var(--mint);color:var(--bg);border-color:var(--mint)}.solid:hover{background:#c2ffe5}.intro{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;padding:31px 0 25px}.eyebrow{margin:0 0 9px;color:var(--mint);font-size:.8rem;letter-spacing:.13em;text-transform:uppercase;font-weight:750}h1{font-size:clamp(2rem,4vw,3rem);line-height:1.13;letter-spacing:-.04em;margin:0 0 13px}h1 span{color:var(--mint)}.lead{margin:0;color:var(--muted);max-width:660px}.progressbox{min-width:220px;max-width:270px;flex-shrink:0}.xp-row{display:flex;align-items:center;justify-content:space-between;gap:20px;font-size:.875rem;margin-bottom:8px}.xp-row strong{color:var(--mint)}progress{display:block;width:100%;height:8px;appearance:none;border:0;border-radius:20px;overflow:hidden;background:#304058}progress::-webkit-progress-bar{background:#304058}progress::-webkit-progress-value{background:var(--mint);border-radius:20px}progress::-moz-progress-bar{background:var(--mint)}.grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(330px,1fr);gap:22px;align-items:start}.lab{border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;background:var(--panel)}.lab-head{padding:18px 22px 0;display:flex;align-items:center;justify-content:space-between;gap:12px}.lab-head h2{font-size:1.05rem;margin:0}.tag{border:1px solid #53637b;border-radius:30px;font-size:.75rem;font-weight:650;padding:4px 10px;color:var(--muted);white-space:nowrap}.stage{position:relative;background:radial-gradient(ellipse at 54% 60%,#1d3550 0%,#111f35 55%,#111e32 100%)}.stage svg{width:100%;height:auto;display:block}.space-label{font-size:14px;letter-spacing:3px;fill:#9eb3d0}.svglabel{font:600 16px ui-sans-serif,system-ui,sans-serif;fill:var(--text)}.svgsmall{font:14px ui-sans-serif,system-ui,sans-serif;fill:var(--muted)}.solar{fill:none;stroke:var(--yellow);stroke-width:6;stroke-linecap:round;marker-end:url(#solar-head)}.reflection{fill:none;stroke:#e4ddb8;stroke-width:3;stroke-dasharray:7 7;marker-end:url(#reflection-head)}.infrared{fill:none;stroke:var(--orange);stroke-linecap:round;stroke-width:5;marker-end:url(#ir-head)}.return{stroke:var(--pink);marker-end:url(#return-head);stroke-width:var(--return-width,5);transition:stroke-width .4s ease}.dash{stroke-dasharray:10 12;animation:travel 2.2s linear infinite}.solar.dash{animation-duration:3s}.float{animation:float 7s ease-in-out infinite;transform-origin:435px 290px}.cloud{animation:cloud 12s ease-in-out infinite}.pulse{animation:pulse 5s ease-in-out infinite}.molecule{fill:#101c30;stroke:#a8c9ea;stroke-width:1.5}.added{transition:opacity .4s}.glow{transition:opacity .6s}.planet-halo{transition:opacity .6s}.stars{opacity:.55}.legend{display:flex;gap:10px 20px;flex-wrap:wrap;padding:0 23px 16px;font-size:.8rem;color:var(--muted)}.legend span{display:flex;align-items:center;gap:7px}.swatch{width:21px;height:4px;background:var(--yellow);display:inline-block;flex-shrink:0}.swatch.ir{background:var(--orange)}.swatch.ret{background:var(--pink)}.swatch.ref{background:none;border-top:2px dashed #e4ddb8}.observation{margin:0 20px 20px;padding:15px 17px;border-radius:14px;background:#1f3048;border-left:3px solid var(--pink)}.observation strong{display:block;color:var(--pink);margin-bottom:3px;font-size:.95rem}.observation p{margin:0;font-size:.9rem}.controls{border-top:1px solid var(--line);padding:22px;background:#16253c}.control-title{display:flex;justify-content:space-between;align-items:center;gap:15px}.control-title label{font-weight:750}.value{color:var(--mint);font-weight:700;white-space:nowrap;font-size:.9rem}input[type=range]{width:100%;accent-color:var(--mint);height:34px;margin:17px 0 3px;cursor:ew-resize}.range-labels{display:flex;justify-content:space-between;font-size:.8rem;color:var(--muted);margin-bottom:14px}.presets{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}.preset{font-size:.8rem;padding:8px 4px;line-height:1.35;min-height:44px}.preset[aria-pressed=true]{color:var(--bg);background:var(--mint);border-color:var(--mint)}.smallnote{color:var(--muted);font-size:.8rem;margin:14px 0 0}.notice{display:flex;align-items:flex-start;gap:10px;margin-top:16px;padding:13px 15px;background:#1d2c43;border:1px solid #42536c;border-radius:12px;font-size:.85rem;color:#d9e3f3}.notice b{color:var(--yellow)}.sidebar{display:flex;flex-direction:column;gap:17px}.mission-card{border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);overflow:hidden}.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:14px 15px;border-bottom:1px solid var(--line)}.mission-tab{background:transparent;border:0;color:var(--muted);border-radius:9px;padding:10px 4px;font-size:.875rem;font-weight:650;min-height:44px}.mission-tab[aria-selected=true]{background:#2b3c58;color:var(--text)}.mission-tab.done{color:var(--mint)}.mission-content{padding:23px}.mission-content h2{font-size:1.5rem;line-height:1.2;letter-spacing:-.025em;margin:0 0 12px}.mission-content p{margin:0 0 16px}.mission-content .eyebrow{font-size:.75rem;margin-bottom:10px}.task{color:var(--muted);font-size:.95rem}.checklist{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}.check{padding:5px 9px;background:#1d2b42;border:1px solid var(--line);border-radius:8px;font-size:.8rem;color:var(--muted)}.check.done{color:var(--mint);border-color:#548b7d;background:#1b3c39}.quiz-title{font-size:1rem;margin:19px 0 12px;font-weight:700}fieldset{border:0;padding:0;margin:0;min-width:0}legend{padding:0;margin-bottom:10px;font-weight:700}.choices{display:flex;flex-direction:column;gap:9px}.choice{display:flex;align-items:flex-start;gap:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#192840;cursor:pointer;font-size:.9rem}.choice:hover{border-color:#7f99b9}.choice:has(input:checked){border-color:var(--mint);background:#213b40}.choice input{margin:5px 0 0;accent-color:var(--mint);flex-shrink:0;width:17px;height:17px}.mission-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}.mission-actions .solid{flex:1}.feedback{margin-top:16px;padding:13px 14px;border:1px solid #8e794e;border-radius:12px;background:#302d28;color:#ffe1a6;font-size:.9rem}.feedback.success{background:#193b36;color:#b9ffdf;border-color:#528d79}.feedback:empty{display:none}.hint{background:#26324a;border-radius:10px;padding:12px 14px;margin-top:12px;color:#d6e2f5;font-size:.875rem}.hint:empty{display:none}.field{display:block;margin:14px 0}.field span{display:block;margin-bottom:6px;font-size:.9rem;font-weight:600}select{width:100%;min-height:46px;color:var(--text);background:#1c2d46;border:1px solid #5b6d89;border-radius:9px;padding:8px}.next{width:100%;margin-top:13px}.takeaway{padding:20px 23px;border:1px solid #456b69;border-radius:20px;background:#172e32}.takeaway h2{color:var(--mint);font-size:.95rem;margin:0 0 7px}.takeaway p{font-size:.9rem;margin:0;color:#d5e8e7}.badges{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}.badge{display:flex;align-items:center;gap:5px;color:var(--muted);font-size:.75rem;padding:6px 9px;border:1px dashed #53627a;border-radius:30px}.badge.earned{color:var(--mint);background:#163b34;border:1px solid #5c9e8d}.help{margin-top:23px;border:1px solid var(--line);background:var(--panel);border-radius:17px;overflow:hidden}.help summary{padding:16px 21px;cursor:pointer;font-weight:650}.help-inner{padding:0 22px 19px;color:var(--muted);font-size:.9rem}.help-inner h3{font-size:1rem;color:var(--text);margin-bottom:6px}.help-inner p{margin:6px 0 12px}.help-inner ol{padding-left:22px}.source-list{padding-left:20px}.footer{display:flex;gap:18px;justify-content:space-between;margin-top:23px;color:var(--muted);font-size:.75rem}.reset-panel{padding:14px 20px;border-bottom:1px solid var(--line);background:#303028;text-align:center}.reset-panel p{margin:0 0 10px}.reset-panel button{margin:0 4px}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}[hidden]{display:none!important}.paused *{animation-play-state:paused!important}.finished{display:flex;align-items:center;gap:9px;color:var(--mint);font-weight:700;margin-bottom:12px}.print-sheet{display:none}.spark{position:absolute;pointer-events:none;color:var(--mint);font-size:24px;animation:spark 1s ease-out forwards;z-index:5}
+@keyframes travel{to{stroke-dashoffset:-44}}@keyframes float{50%{transform:translateY(-4px)}}@keyframes cloud{50%{transform:translateX(7px)}}@keyframes pulse{50%{opacity:.65}}@keyframes spark{to{transform:translateY(-60px) rotate(25deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+@media(min-width:1450px){.stage svg{max-height:520px}}
+@media(max-width:1050px){.grid{grid-template-columns:minmax(0,1.35fr) minmax(315px,1fr)}main{padding:0 20px 24px}.topbar{padding:18px 20px}.mission-content{padding:19px}.lab-head{padding:17px 17px 0}.tag{font-size:.7rem}.controls{padding:18px}.intro{align-items:flex-start}.progressbox{min-width:190px}}
+@media(max-width:800px){.grid{grid-template-columns:1fr}.sidebar{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(220px,1fr);align-items:start}.intro{gap:20px}.progressbox{min-width:170px}.brand .cap{display:none}.lab-head{padding-top:18px}.stage svg{max-height:520px}}
+@media(max-width:600px){main{padding:0 14px 22px}.topbar{padding:15px 14px;align-items:flex-start}.brand{font-size:.85rem;gap:8px}.brandmark{width:31px;height:31px;font-size:20px}.top-actions{gap:6px}.quiet{font-size:.75rem;padding:9px;min-height:42px}.intro{display:block;padding:24px 0 20px}.lead{font-size:.95rem}.progressbox{max-width:none;margin-top:20px}.sidebar{display:flex}.control-title{display:block}.value{display:block;margin-top:5px}.lab-head{padding:16px 13px 4px;align-items:flex-start}.lab-head h2{font-size:.95rem}.tag{font-size:.65rem;padding:4px 7px}.observation{margin:0 12px 15px;padding:12px}.legend{font-size:.75rem;padding:0 15px 14px;gap:8px 12px}.controls{padding:17px 14px}.notice{font-size:.8rem}.footer{display:block}.footer span{display:block;margin:6px 0}.svglabel{font-size:17px}.svgsmall{font-size:15px}.tabs{padding:12px}.mission-content{padding:21px}.presets{gap:5px}.preset{font-size:.75rem}}
+@media print{body{color:#15243a;background:white;font-size:12pt}.topbar,main,.reset-panel{display:none!important}.print-sheet{display:block;padding:10mm;max-width:190mm;margin:auto}.print-sheet h1{font-size:24pt;color:#142c46}.print-sheet h2{font-size:15pt;margin-top:22px}.print-sheet p{margin:8px 0}.print-sheet li{margin:7px 0}.print-sheet .print-foot{font-size:10pt;border-top:1px solid #aaa;margin-top:25px;padding-top:10px}@page{size:A4;margin:15mm}}
+</style>
+</head>
+<body>
+<a href="#emissions" class="skip">Aller au réglage des émissions</a>
+<header class="topbar">
+ <div class="brand"><span class="brandmark" aria-hidden="true">◎</span><div>MISSION ATMOSPHÈRE<div class="cap">SCIENCES DU QUOTIDIEN · CAP</div></div></div>
+ <div class="top-actions"><button class="quiet" id="motion" type="button" aria-pressed="false">Mettre en pause</button><button class="quiet" id="reset" type="button" aria-expanded="false" aria-controls="reset-panel">Recommencer</button></div>
+</header>
+<div class="reset-panel" id="reset-panel" hidden><p>Effacer la progression et recommencer les trois missions ?</p><button class="solid" id="confirm-reset" type="button">Oui, recommencer</button><button class="quiet" id="cancel-reset" type="button">Garder ma progression</button></div>
+<main id="main">
+ <section class="intro" aria-labelledby="page-title">
+  <div><p class="eyebrow">Observe · Comprends · Agis</p><h1 id="page-title">Une planète.<br><span>À toi de comprendre.</span></h1><p class="lead">Pourquoi les activités humaines renforcent-elles l’effet de serre ? Explore le schéma et relève trois missions.</p></div>
+  <div class="progressbox"><div class="xp-row"><span id="rank">Apprenti explorateur</span><strong id="xp">0 / 300 XP</strong></div><progress id="progress" max="300" value="0" aria-label="Points d’expérience pédagogique"></progress><div class="smallnote" id="completion">0 mission sur 3 réussie</div></div>
+ </section>
+ <div class="grid">
+  <section class="lab" aria-labelledby="lab-title">
+   <div class="lab-head"><h2 id="lab-title">Ton observatoire</h2><span class="tag">Schéma qualitatif · sans échelle</span></div>
+   <div class="stage" id="stage">
+    <svg viewBox="0 0 800 520" role="img" aria-labelledby="diagram-title diagram-desc">
+     <title id="diagram-title">Le Soleil, la Terre et les gaz à effet de serre</title>
+     <desc id="diagram-desc">Le Soleil chauffe la surface. La Terre émet des infrarouges. Les gaz à effet de serre en absorbent une partie et en réémettent vers la surface et vers l’espace. Des apports humains durables renforcent ce phénomène.</desc>
+     <defs>
+      <radialGradient id="ocean" cx="33%" cy="28%" r="78%"><stop offset="0" stop-color="#65dded"/><stop offset=".55" stop-color="#258cc8"/><stop offset="1" stop-color="#153c77"/></radialGradient>
+      <radialGradient id="sun"><stop offset="0" stop-color="#fff5c3"/><stop offset=".75" stop-color="#ffd975"/><stop offset="1" stop-color="#ffa556"/></radialGradient>
+      <radialGradient id="warm"><stop offset=".6" stop-color="#ffaf7a" stop-opacity="0"/><stop offset=".82" stop-color="#ffaf7a" stop-opacity=".2"/><stop offset="1" stop-color="#ffaf7a" stop-opacity="0"/></radialGradient>
+      <linearGradient id="shade"><stop offset=".3" stop-color="#092a57" stop-opacity="0"/><stop offset="1" stop-color="#06172e" stop-opacity=".66"/></linearGradient>
+      <clipPath id="earth-clip"><circle cx="435" cy="300" r="103"/></clipPath>
+      <marker id="solar-head" markerWidth="10" markerHeight="10" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L8 4 0 8Z" fill="#ffe294"/></marker>
+      <marker id="reflection-head" markerWidth="10" markerHeight="10" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L8 4 0 8Z" fill="#e4ddb8"/></marker>
+      <marker id="ir-head" markerWidth="14" markerHeight="14" refX="10" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5 0 10Z" fill="#ffb881"/></marker>
+      <marker id="return-head" markerWidth="14" markerHeight="14" refX="10" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5 0 10Z" fill="#eda7c8"/></marker>
+     </defs>
+     <g class="stars" fill="#a9c5e7" aria-hidden="true"><circle cx="40" cy="220" r="1.7"/><circle cx="180" cy="44" r="1.5"/><circle cx="328" cy="64" r="1.6"/><circle cx="641" cy="59" r="1.8"/><circle cx="736" cy="171" r="1.4"/><circle cx="733" cy="397" r="1.6"/><circle cx="192" cy="430" r="2"/><circle cx="70" cy="442" r="1.5"/><circle cx="666" cy="461" r="1.6"/><circle cx="267" cy="346" r="1.5"/><path d="M696 99h8m-4-4v8M67 344h8m-4-4v8M258 171h8m-4-4v8" stroke="#a9c5e7"/></g>
+     <text x="435" y="40" text-anchor="middle" class="space-label">ESPACE</text>
+     <g aria-hidden="true"><circle cx="98" cy="111" r="64" fill="#ffd975" opacity=".05" class="pulse"/><circle cx="98" cy="111" r="51" fill="#ffd975" opacity=".1"/><circle cx="98" cy="111" r="39" fill="url(#sun)"/><g stroke="#ffd975" stroke-width="3" stroke-linecap="round"><path d="M98 54v-9M98 168v9M41 111h-9M155 111h9M57 70l-7-7M139 152l7 7M57 152l-7 7M139 70l7-7"/></g></g>
+     <text x="98" y="207" text-anchor="middle" class="svglabel">Soleil</text>
+     <path class="solar dash" d="M144 140L356 239"/>
+     <path class="solar dash" d="M139 156L341 258"/>
+     <text x="186" y="116" class="svglabel" fill="#ffe294" style="fill:#ffe294">Énergie solaire</text>
+     <text x="186" y="138" class="svgsmall">Même apport ici</text>
+     <path class="reflection dash" d="M321 222Q269 198 263 76"/>
+     <text x="22" y="269" class="svgsmall">Une partie est</text><text x="22" y="289" class="svgsmall">réfléchie vers l’espace</text><path d="M173 265L284 180" fill="none" stroke="#7a8a9e"/>
+     <circle cx="435" cy="300" r="154" fill="#69b2e8" fill-opacity=".045" stroke="#7197c4" stroke-width="1.5" stroke-dasharray="5 7"/>
+     <circle cx="435" cy="300" r="134" fill="none" stroke="#7cacdb" stroke-opacity=".14" stroke-width="17"/>
+     <circle id="warming-halo" class="planet-halo" cx="435" cy="300" r="139" fill="url(#warm)" opacity=".15"/>
+     <g class="float">
+      <circle cx="435" cy="300" r="106" fill="#8acded" opacity=".2"/>
+      <circle cx="435" cy="300" r="103" fill="url(#ocean)"/>
+      <g clip-path="url(#earth-clip)" aria-hidden="true">
+       <path d="M345 228l35-22 35 6 10 18-21 17-3 23-22 7-11-18-29 1-13-19ZM395 282l28 8 8 24-10 22-4 30-19 31-10-25 1-20-15-25-3-24ZM470 211l29 4 12 16 32 9 10 22-23 6-7 19-25-3-11-19-20-2-15-21ZM473 276l26 7 11 22-17 43-15 6-18-27-4-31ZM520 351l25-5 17 20-12 17-31-8ZM419 198l18-6 15 11-11 13-21-3Z" fill="#7acb9e"/>
+       <path d="M353 215Q423 183 488 211L466 221 431 215 389 227Z" fill="#e4f7ed" opacity=".9"/>
+       <path class="cloud" d="M347 275q23-13 48-3M418 254q31-13 60-2M455 362q26-9 54 0" fill="none" stroke="#e9f9ff" stroke-width="8" stroke-linecap="round" opacity=".62"/>
+       <circle cx="435" cy="300" r="104" fill="url(#shade)"/>
+      </g>
+     </g>
+     <text x="435" y="427" text-anchor="middle" class="svglabel">Terre</text>
+     <text x="435" y="448" text-anchor="middle" class="svgsmall">La surface se réchauffe</text>
+     <path class="infrared dash" d="M457 197Q454 168 476 151"/>
+     <path class="infrared dash" d="M497 148Q529 116 518 73"/>
+     <path class="infrared dash" d="M523 251Q611 230 650 174"/>
+     <path class="infrared return dash" id="return-ray" d="M494 157Q554 163 512 232"/>
+     <text x="569" y="102" class="svglabel" style="fill:#ffb881">Infrarouges</text><text x="569" y="124" class="svgsmall">Vers l’espace</text>
+     <text x="598" y="288" class="svglabel" style="fill:#eda7c8">Infrarouges</text><text x="598" y="310" class="svgsmall">Réémis vers</text><text x="598" y="330" class="svgsmall">la surface</text><path d="M589 297L531 213" fill="none" stroke="#b58cae"/>
+     <g id="molecules" aria-hidden="true">
+      <g><circle class="molecule" cx="405" cy="164" r="20"/><text x="405" y="169" text-anchor="middle" fill="#d9e9ff" font-size="12">H₂O</text></g>
+      <g><circle class="molecule" cx="484" cy="151" r="21"/><text x="484" y="156" text-anchor="middle" fill="#d9e9ff" font-size="12">CO₂</text></g>
+      <g><circle class="molecule" cx="294" cy="303" r="20"/><text x="294" y="308" text-anchor="middle" fill="#d9e9ff" font-size="12">CH₄</text></g>
+      <g><circle class="molecule" cx="574" cy="356" r="20"/><text x="574" y="361" text-anchor="middle" fill="#d9e9ff" font-size="12">H₂O</text></g>
+      <g class="added" data-level="1"><circle class="molecule" cx="339" cy="398" r="20"/><text x="339" y="403" text-anchor="middle" fill="#9ef2ce" font-size="12">CO₂</text></g>
+      <g class="added" data-level="2"><circle class="molecule" cx="569" cy="242" r="20"/><text x="569" y="247" text-anchor="middle" fill="#9ef2ce" font-size="12">CO₂</text></g>
+      <g class="added" data-level="2"><circle class="molecule" cx="522" cy="402" r="20"/><text x="522" y="407" text-anchor="middle" fill="#9ef2ce" font-size="12">CH₄</text></g>
+      <g class="added" data-level="3"><circle class="molecule" cx="329" cy="208" r="20"/><text x="329" y="213" text-anchor="middle" fill="#9ef2ce" font-size="12">CO₂</text></g>
+      <g class="added" data-level="3"><circle class="molecule" cx="342" cy="333" r="20"/><text x="342" y="338" text-anchor="middle" fill="#9ef2ce" font-size="12">CO₂</text></g>
+     </g>
+     <text x="53" y="376" class="svglabel">Atmosphère</text><text x="53" y="398" class="svgsmall">Des GES sont déjà</text><text x="53" y="418" class="svgsmall">présents naturellement</text><path d="M220 390L290 346" fill="none" stroke="#7197c4"/>
+     <text x="435" y="495" text-anchor="middle" class="svgsmall" id="scene-caption">Effet de serre naturel + renforcement humain</text>
+    </svg>
+   </div>
+   <div class="legend" aria-label="Légende des rayonnements"><span><i class="swatch" aria-hidden="true"></i>Solaire</span><span><i class="swatch ref" aria-hidden="true"></i>Solaire réfléchi</span><span><i class="swatch ir" aria-hidden="true"></i>Infrarouge émis</span><span><i class="swatch ret" aria-hidden="true"></i>Infrarouge réémis vers le sol</span></div>
+   <div class="observation" id="observation" role="status" aria-live="polite" aria-atomic="true"><strong id="obs-title"></strong><p id="obs-text"></p></div>
+   <div class="controls">
+    <div class="control-title"><label for="emissions">Émissions humaines durables de GES</label><output class="value" id="emission-value" for="emissions">Élevées</output></div>
+    <input id="emissions" type="range" min="0" max="3" step="1" value="2" aria-describedby="slider-help comparison-note">
+    <div class="range-labels" aria-hidden="true"><span>Sans ajout humain</span><span>Très élevées</span></div>
+    <div class="presets" role="group" aria-label="Choisir un scénario d’émissions"><button class="preset" data-scenario="0" aria-pressed="false" type="button">Sans ajout</button><button class="preset" data-scenario="1" aria-pressed="false" type="button">Faibles</button><button class="preset" data-scenario="2" aria-pressed="true" type="button">Élevées</button><button class="preset" data-scenario="3" aria-pressed="false" type="button">Très élevées</button></div>
+    <p class="smallnote" id="slider-help">Déplace le curseur ou utilise les boutons. Au clavier : touches de direction.</p>
+    <div class="notice" id="comparison-note"><span aria-hidden="true">ⓘ</span><span><b>Tu compares des situations, tu ne fais pas avancer le temps.</b> Ici, des émissions durables plus fortes sont représentées par davantage de GES accumulés. Changer de scénario ne retire pas les gaz déjà émis dans la réalité.</span></div>
+   </div>
+  </section>
+  <div class="sidebar">
+   <section class="mission-card" aria-label="Les trois missions">
+    <div class="tabs" role="tablist" aria-label="Choisir une mission"><button type="button" class="mission-tab" id="tab-0" role="tab" aria-selected="true" aria-controls="panel-0" tabindex="0">1 · Observer</button><button type="button" class="mission-tab" id="tab-1" role="tab" aria-selected="false" aria-controls="panel-1" tabindex="-1">2 · Relier</button><button type="button" class="mission-tab" id="tab-2" role="tab" aria-selected="false" aria-controls="panel-2" tabindex="-1">3 · Agir</button></div>
+    <div class="mission-content" id="panel-0" role="tabpanel" aria-labelledby="tab-0">
+     <p class="eyebrow">Mission 01 · +100 XP</p><h2>Fais parler les flèches.</h2><p class="task">Compare le scénario <b>« Sans ajout »</b> au scénario <b>« Très élevées »</b>. Observe surtout la flèche rose.</p>
+     <div class="checklist" aria-label="Scénarios observés"><span class="check" id="seen-0">○ Sans ajout observé</span><span class="check" id="seen-3">○ Très élevées observé</span></div>
+     <form id="form-0"><fieldset><legend>Avec davantage de GES, que se passe-t-il ?</legend><div class="choices">
+      <label class="choice"><input type="radio" name="q0" value="sun"><span>Le Soleil envoie davantage d’énergie.</span></label>
+      <label class="choice"><input type="radio" name="q0" value="ir"><span>Davantage de rayonnement infrarouge est réémis vers la surface.</span></label>
+      <label class="choice"><input type="radio" name="q0" value="none"><span>Tout le rayonnement est bloqué dans l’atmosphère.</span></label>
+     </div></fieldset><div class="mission-actions"><button class="solid" type="submit">Vérifier ma réponse</button><button class="quiet" type="button" data-hint="0">Un indice</button></div></form>
+     <div class="hint" id="hint-0" hidden></div><div class="feedback" id="feedback-0" role="status" aria-live="polite" aria-atomic="true"></div><button class="quiet next" id="next-0" type="button" hidden>Continuer : relier les causes</button>
+    </div>
+    <div class="mission-content" id="panel-1" role="tabpanel" aria-labelledby="tab-1" hidden>
+     <p class="eyebrow">Mission 02 · +100 XP</p><h2>Remonte aux causes.</h2><p class="task">Les GES sont souvent invisibles. Associe chaque activité à son effet principal.</p>
+     <form id="form-1"><label class="field" for="cause-0"><span>Un camion brûle du gazole.</span><select id="cause-0" name="cause0"><option value="">Choisir un effet…</option><option value="co2">Il émet du CO₂.</option><option value="methane">Il émet surtout du méthane par digestion.</option><option value="forest">Il diminue le nombre d’arbres qui absorbent du CO₂.</option></select></label>
+      <label class="field" for="cause-1"><span>Des bovins digèrent leurs aliments.</span><select id="cause-1" name="cause1"><option value="">Choisir un effet…</option><option value="forest">Ils diminuent directement l’énergie du Soleil.</option><option value="methane">Ils émettent du méthane (CH₄).</option><option value="co2">Ils transforment le CO₂ en pétrole.</option></select></label>
+      <label class="field" for="cause-2"><span>Une forêt est détruite.</span><select id="cause-2" name="cause2"><option value="">Choisir un effet…</option><option value="methane">L’effet de serre naturel disparaît.</option><option value="co2">La lumière du Soleil est arrêtée.</option><option value="forest">Moins d’arbres peuvent absorber du CO₂.</option></select></label>
+      <div class="mission-actions"><button class="solid" type="submit">Vérifier les liens</button><button class="quiet" type="button" data-hint="1">Un indice</button></div></form>
+     <div class="hint" id="hint-1" hidden></div><div class="feedback" id="feedback-1" role="status" aria-live="polite" aria-atomic="true"></div><button class="quiet next" id="next-1" type="button" hidden>Continuer : passer à l’action</button>
+    </div>
+    <div class="mission-content" id="panel-2" role="tabpanel" aria-labelledby="tab-2" hidden>
+     <p class="eyebrow">Mission 03 · +100 XP</p><h2>À toi de jouer, à l’atelier.</h2><p class="task">Un atelier utilise un chauffage au gaz. Les salariés viennent seuls en voiture thermique. Choisis les <b>deux actions</b> qui peuvent réduire les émissions de GES.</p>
+     <form id="form-2"><fieldset><legend>Quel plan d’action proposes-tu ?</legend><div class="choices">
+      <label class="choice"><input type="checkbox" name="action" value="heat"><span>Isoler les locaux et régler le chauffage pour consommer moins de gaz.</span></label>
+      <label class="choice"><input type="checkbox" name="action" value="filter"><span>Poser seulement un filtre à particules, sans réduire la consommation de carburant.</span></label>
+      <label class="choice"><input type="checkbox" name="action" value="travel"><span>Organiser le covoiturage ou utiliser les transports collectifs quand c’est possible.</span></label>
+      <label class="choice"><input type="checkbox" name="action" value="smoke"><span>Ne rien changer : tant qu’on ne voit pas de fumée, il n’y a pas de GES.</span></label>
+     </div></fieldset><div class="mission-actions"><button class="solid" type="submit">Valider mon plan</button><button class="quiet" type="button" data-hint="2">Un indice</button></div></form>
+     <div class="hint" id="hint-2" hidden></div><div class="feedback" id="feedback-2" role="status" aria-live="polite" aria-atomic="true"></div>
+    </div>
+   </section>
+   <section class="takeaway" aria-labelledby="key-title"><h2 id="key-title">Le repère à garder</h2><p>L’effet de serre est naturel et utile à la vie. Les activités humaines le <b>renforcent</b> en augmentant la quantité de gaz à effet de serre dans l’atmosphère.</p><div class="badges" aria-label="Badges obtenus"><span class="badge" id="badge-0">◇ Observateur</span><span class="badge" id="badge-1">◇ Enquêteur</span><span class="badge" id="badge-2">◇ Acteur</span></div></section>
+   <section class="takeaway" id="victory" hidden aria-labelledby="victory-title"><div class="finished" aria-hidden="true">✦ Mission accomplie !</div><h2 id="victory-title">Tu sais expliquer le mécanisme.</h2><p>Activités humaines → émissions de GES → accumulation de GES → effet de serre renforcé → réchauffement.</p><button class="solid next" id="print" type="button">Imprimer mon bilan</button><p class="smallnote">300 XP pédagogiques, sans note transmise à Moodle.</p></section>
+  </div>
+ </div>
+ <details class="help" id="understand"><summary>Comprendre le schéma et ses limites</summary><div class="help-inner"><h3>Que représentent les flèches ?</h3><p>La surface absorbe une partie de l’énergie solaire et se réchauffe. Elle émet un rayonnement infrarouge. Les GES en absorbent une partie puis réémettent des infrarouges dans toutes les directions, notamment vers la surface et vers l’espace. La flèche rose représente la réémission vers la surface : les gaz ne sont pas un miroir.</p><h3>Que change le curseur ?</h3><p>Il compare quatre situations pédagogiques où des émissions humaines durables plus importantes ont conduit à davantage de GES accumulés. Le dessin ne calcule pas cette accumulation : il n’y a ni durée, ni quantité réelle, ni température associée aux niveaux. La largeur de la flèche et le halo illustrent seulement un renforcement du phénomène. Leur taille n’est pas une mesure.</p><p>L’atmosphère garde la même épaisseur sur le dessin. Les molécules ne sont ni à l’échelle ni en proportions réelles. Des GES naturels restent présents même « sans ajout humain ». Le schéma omet de nombreux échanges et rétroactions du système climatique.</p><h3>Réduire les émissions n’efface pas le passé</h3><p>Dans la réalité, le CO₂ peut s’accumuler et agir longtemps. Réduire les émissions limite les ajouts futurs ; cela n’entraîne pas un retour immédiat au climat antérieur. Le Soleil ne devient pas plus intense parce que nous émettons davantage de GES.</p><h3>Pollution et climat : savoir distinguer</h3><p>Un air sans fumée visible peut contenir du CO₂ ou du méthane. Les particules et les GES ne sont pas la même chose : filtrer les particules ne suffit pas à supprimer les émissions de CO₂.</p><h3>Sources scientifiques</h3><ul class="source-list"><li><a href="https://meteofrance.com/changement-climatique/leffet-de-serre-un-phenomene-vital-devenu-dangereux" target="_blank" rel="noopener noreferrer">Météo-France — L’effet de serre, un phénomène vital devenu dangereux</a> : rayonnements et activités humaines.</li><li><a href="https://wmo.int/fr/themes/gaz-effet-serre" target="_blank" rel="noopener noreferrer">Organisation météorologique mondiale — Gaz à effet de serre</a> : effet naturel, renforcement humain et accumulation.</li></ul><p>Ces liens servent à approfondir. Ils ne sont pas nécessaires au fonctionnement du jeu. Aucune valeur climatique prédictive n’est utilisée.</p></div></details>
+ <details class="help"><summary>Espace enseignant · utilisation dans Moodle</summary><div class="help-inner"><h3>Un fichier autonome, sans installation</h3><p>Le jeu fonctionne en ouvrant ce fichier HTML dans un navigateur récent, même sans connexion. Tout est intégré : dessin, styles et interactions. Aucun compte, aucune ressource externe chargée, aucun suivi et aucune donnée personnelle collectée.</p><h3>Dans Moodle</h3><ol><li>Activer le mode édition du cours, puis ajouter une ressource <b>Fichier</b>.</li><li>Déposer ce fichier HTML et le choisir comme fichier principal si nécessaire.</li><li>Choisir l’affichage <b>Ouvrir</b> ou un affichage intégré autorisant les scripts, selon la configuration de l’établissement. Enregistrer et tester avec le rôle élève.</li></ol><p>Si Moodle impose le téléchargement ou bloque l’exécution dans un cadre intégré, télécharger le fichier et l’ouvrir dans le navigateur. Ne pas coller son contenu dans l’éditeur de texte d’une page Moodle : il peut supprimer les scripts.</p><h3>Proposition d’exploitation</h3><p>Environ 10 à 15 minutes, seul ou en binôme. Demander ensuite à chaque élève d’expliquer oralement la chaîne « activité humaine → GES → infrarouges → réchauffement », avec un exemple professionnel.</p><p>Les trois missions sont accessibles dans l’ordre souhaité. Les erreurs ne retirent pas de points ; une mission réussie rapporte une seule fois 100 XP. Le bilan peut être imprimé après les trois missions. La progression reste seulement en mémoire tant que la page reste ouverte : recharger la page la remet à zéro.</p><p><b>Ce fichier n’est pas un module SCORM :</b> il ne transmet ni note ni progression au carnet de notes Moodle. Une utilisation hors ligne et une ressource « Fichier » suffisent pour cette activité.</p><h3>Accessibilité</h3><p>Toutes les commandes s’utilisent au clavier. Les touches gauche/droite changent d’onglet lorsqu’un onglet est sélectionné. Les réglages de réduction des animations sont respectés ; le bouton « Mettre en pause » permet aussi d’arrêter les mouvements. Les couleurs sont doublées par des textes et une légende.</p></div></details>
+ <footer class="footer"><span>Chaumande · CAP · Effet de serre renforcé</span><span>Jeu pédagogique qualitatif · Aucun résultat envoyé à Moodle</span></footer>
+</main>
+<section class="print-sheet" aria-label="Bilan à imprimer"><p>CAP · Sciences du quotidien</p><h1>Mission Atmosphère — Mon bilan</h1><p>Nom / prénom : ....................................................................................</p><p>Classe : ........................................ Date : .......................................</p><p id="print-score"></p><h2>Ce que j’ai compris</h2><ol><li>Le Soleil apporte de l’énergie à la surface. La Terre émet des infrarouges.</li><li>Les gaz à effet de serre absorbent une partie de ces infrarouges et en réémettent, notamment vers la surface. Cet effet naturel est utile à la vie.</li><li>Les activités humaines augmentent la quantité de GES dans l’atmosphère et renforcent ce phénomène. Cela contribue au réchauffement.</li></ol><h2>Des exemples</h2><p>Brûler du gazole émet du CO₂. Les bovins émettent du méthane. Détruire les forêts réduit leur capacité à absorber le CO₂ et peut aussi libérer du carbone.</p><h2>Agir dans un atelier</h2><p>Réduire les besoins de chauffage et les trajets en voiture thermique permet de limiter les émissions. Filtrer les particules ne supprime pas le CO₂.</p><h2>À expliquer avec mes mots</h2><p>Comment une activité humaine peut-elle renforcer l’effet de serre ?</p><p>..........................................................................................................................</p><p>..........................................................................................................................</p><p>..........................................................................................................................</p><p class="print-foot">Chaumande · Schéma qualitatif, sans prévision chiffrée. Les XP sont des points de jeu, pas une note. Sources : Météo-France et Organisation météorologique mondiale, liens dans l’activité.</p></section>
+<noscript><p style="padding:24px;background:#fff2c4;color:#17233a">Pour utiliser le curseur et les missions, ouvrir ce fichier dans un navigateur avec JavaScript activé. Si Moodle bloque les interactions, télécharger le fichier puis l’ouvrir directement dans le navigateur.</p></noscript>
+<script>
+(() => {
+ 'use strict';
+ const $ = id => document.getElementById(id);
+ const all = selector => [...document.querySelectorAll(selector)];
+ const states = [
+  {label:'Sans ajout humain', title:'Un effet de serre existe déjà naturellement.', text:'Des GES naturels absorbent et réémettent des infrarouges. Une partie revient vers la surface, même sans ajout humain.', caption:'Effet de serre naturel · sans ajout humain', width:4, glow:.12},
+  {label:'Faibles', title:'Les activités humaines ajoutent des GES.', text:'Ces ajouts contribuent à renforcer l’effet de serre naturel. L’apport solaire reste identique dans cette comparaison.', caption:'Effet de serre naturel + renforcement humain limité', width:6, glow:.4},
+  {label:'Élevées', title:'Davantage de GES : un effet de serre renforcé.', text:'Les GES supplémentaires absorbent et réémettent davantage d’infrarouges vers la surface. Cela contribue au réchauffement.', caption:'Effet de serre naturel + renforcement humain', width:9, glow:.7},
+  {label:'Très élevées', title:'Un renforcement plus marqué.', text:'Dans cette situation comparée, davantage de GES se sont accumulés. La réémission d’infrarouges vers la surface est renforcée ; de l’énergie part toujours vers l’espace.', caption:'Effet de serre naturel + renforcement humain plus marqué', width:13, glow:1}
+ ];
+ const hints = [
+  'La flèche jaune reste identique. La rose représente les infrarouges réémis vers la surface. Compare sa largeur, puis vérifie si des flèches partent encore vers l’espace.',
+  'Brûler un carburant fossile libère du CO₂. La digestion des ruminants produit du méthane. Les arbres absorbent du CO₂ en grandissant.',
+  'Cherche les deux actions qui diminuent la quantité de gaz ou de carburant brûlée. Les GES peuvent être invisibles ; un filtre à particules ne retire pas le CO₂.'
+ ];
+ const seen = new Set();
+ let completed = [false,false,false];
+ let activeTab = 0;
+ let paused = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+ function updateScene(value, record = true) {
+  const level = Math.max(0, Math.min(3, Number(value)));
+  const state = states[level];
+  $('emissions').value = level;
+  $('emissions').setAttribute('aria-valuetext',state.label);
+  $('emission-value').textContent = state.label;
+  $('obs-title').textContent = state.title;
+  $('obs-text').textContent = state.text;
+  $('scene-caption').textContent = state.caption;
+  $('return-ray').style.setProperty('--return-width',state.width);
+  $('warming-halo').style.opacity = state.glow;
+  $('diagram-desc').textContent = state.title+' '+state.text+' Le Soleil conserve le même apport. Les flèches représentent des échanges qualitatifs et non des quantités mesurées.';
+  all('[data-level]').forEach(node => { node.style.opacity = Number(node.dataset.level) <= level ? '1' : '0'; });
+  all('[data-scenario]').forEach(node => node.setAttribute('aria-pressed',String(Number(node.dataset.scenario) === level)));
+  if(record) seen.add(level);
+  [0,3].forEach(n => {
+   $('seen-'+n).classList.toggle('done',seen.has(n));
+   $('seen-'+n).textContent = (seen.has(n)?'✓ ':'○ ')+(n === 0?'Sans ajout observé':'Très élevées observé');
+  });
+ }
+ function selectTab(index,focus = false) {
+  activeTab = index;
+  all('.mission-tab').forEach((tab,i) => {
+   tab.setAttribute('aria-selected',String(i===index));
+   tab.tabIndex = i === index ? 0 : -1;
+   $('panel-'+i).hidden = i !== index;
+  });
+  if(focus) $('tab-'+index).focus();
+ }
+ function feedback(index,text,success = false) {
+  const node = $('feedback-'+index);
+  node.classList.toggle('success',success);
+  node.textContent = text;
+ }
+ function updateProgress() {
+  const count = completed.filter(Boolean).length;
+  $('xp').textContent = (count*100)+' / 300 XP';
+  $('progress').value = count*100;
+  $('completion').textContent = count+' mission'+(count>1?'s':'')+' sur 3 réussie'+(count>1?'s':'');
+  $('rank').textContent = ['Apprenti explorateur','Observateur engagé','Enquêteur du climat','Éclaireur du climat'][count];
+  completed.forEach((done,i) => {
+   $('tab-'+i).classList.toggle('done',done);
+   $('tab-'+i).setAttribute('aria-label','Mission '+(i+1)+' : '+['Observer','Relier','Agir'][i]+(done?', réussie':''));
+   $('badge-'+i).classList.toggle('earned',done);
+   $('badge-'+i).textContent = (done?'✦ ':'◇ ')+['Observateur','Enquêteur','Acteur'][i];
+   if(i<2) $('next-'+i).hidden = !done;
+  });
+  $('victory').hidden = count!==3;
+  $('print-score').textContent = 'Progression au moment de l’impression : '+count+'/3 missions réussies · '+(count*100)+' XP pédagogiques.';
+ }
+ function award(index,text) {
+  const first = !completed[index];
+  completed[index] = true;
+  updateProgress();
+  feedback(index,(first?'✦ +100 XP ! ':'✓ Mission déjà réussie. ')+text+(completed.every(Boolean)?' Trois missions réussies : ton bilan est prêt à être imprimé.':''),true);
+  if(first && !paused && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+   const s = document.createElement('span');s.className='spark';s.textContent='✦';s.setAttribute('aria-hidden','true');s.style.right='35px';s.style.bottom='20px';
+   const panel=$('panel-'+index);panel.style.position='relative';panel.append(s);setTimeout(()=>s.remove(),1100);
+  }
+ }
+ $('emissions').addEventListener('input',event=>updateScene(event.target.value));
+ all('[data-scenario]').forEach(button=>button.addEventListener('click',()=>updateScene(button.dataset.scenario)));
+ all('.mission-tab').forEach((button,index)=> {
+  button.addEventListener('click',()=>selectTab(index));
+  button.addEventListener('keydown',event=> {
+   let target=index;
+   if(event.key==='ArrowRight')target=(index+1)%3;
+   else if(event.key==='ArrowLeft')target=(index+2)%3;
+   else if(event.key==='Home')target=0;
+   else if(event.key==='End')target=2;
+   else return;
+   event.preventDefault();selectTab(target,true);
+  });
+ });
+ all('[data-hint]').forEach(button=>button.addEventListener('click',()=> {
+  const index=Number(button.dataset.hint);$('hint-'+index).hidden=false;$('hint-'+index).textContent=hints[index];
+ }));
+ [0,1].forEach(i=>$('next-'+i).addEventListener('click',()=>selectTab(i+1,true)));
+ $('form-0').addEventListener('submit',event=> {
+  event.preventDefault();
+  if(!seen.has(0)||!seen.has(3)){feedback(0,'Observe d’abord les deux scénarios demandés : « Sans ajout » et « Très élevées ». Utilise le curseur ou les boutons sous le schéma.');return;}
+  const selected=document.querySelector('input[name="q0"]:checked');
+  if(!selected){feedback(0,'Choisis une réponse pour comparer les deux situations.');return;}
+  if(selected.value==='ir')award(0,'Exact ! Davantage de GES renforcent la réémission d’infrarouges vers la surface. L’énergie solaire reçue ne change pas ici.');
+  else feedback(0,selected.value==='sun'?'Le Soleil garde le même apport dans ces scénarios. Ce sont les échanges d’infrarouges qui changent. Observe la flèche rose et réessaie.':'De l’énergie part toujours vers l’espace. Les GES absorbent et réémettent des infrarouges ; ils ne forment pas un couvercle étanche. Réessaie.');
+ });
+ $('form-1').addEventListener('submit',event=> {
+  event.preventDefault();
+  const expected=['co2','methane','forest'];
+  const labels=['camion','bovins','forêt'];
+  const missing=expected.map((_,i)=>i).filter(i=>!$('cause-'+i).value);
+  if(missing.length){feedback(1,'Complète chaque association avant de vérifier.');$('cause-'+missing[0]).focus();return;}
+  const wrong=expected.map((answer,i)=>i).filter(i=>$('cause-'+i).value!==expected[i]);
+  if(!wrong.length)award(1,'Les liens sont justes : gazole → CO₂ ; bovins → méthane ; déforestation → absorption de CO₂ réduite. Détruire une forêt peut aussi libérer du carbone.');
+  else feedback(1,'À revoir : '+wrong.map(i=>labels[i]).join(', ')+'. Pense au carburant brûlé, à la digestion et au rôle des arbres. Tu peux demander un indice.');
+ });
+ $('form-2').addEventListener('submit',event=> {
+  event.preventDefault();
+  const values=all('input[name="action"]:checked').map(node=>node.value);
+  if(values.length!==2){feedback(2,'Choisis exactement deux actions avant de valider ton plan.');return;}
+  if(values.includes('heat')&&values.includes('travel'))award(2,'Un bon plan ! Consommer moins de gaz et réduire les trajets en voiture thermique limitent les émissions de GES. Cela réduit les ajouts futurs, sans effacer immédiatement les gaz déjà présents.');
+  else feedback(2,'Un filtre à particules ne supprime pas le CO₂. Et les GES peuvent être invisibles. Choisis les deux actions qui réduisent la consommation de combustibles fossiles.');
+ });
+ function updateMotion() {
+  document.body.classList.toggle('paused',paused);
+  $('motion').setAttribute('aria-pressed',String(paused));
+  $('motion').textContent=paused?'Reprendre l’animation':'Mettre en pause';
+ }
+ $('motion').addEventListener('click',()=>{paused=!paused;updateMotion();});
+ $('reset').addEventListener('click',()=> {
+  const open=$('reset-panel').hidden;$('reset-panel').hidden=!open;$('reset').setAttribute('aria-expanded',String(open));if(open)$('cancel-reset').focus();
+ });
+ function closeReset() {$('reset-panel').hidden=true;$('reset').setAttribute('aria-expanded','false');$('reset').focus();}
+ $('cancel-reset').addEventListener('click',closeReset);
+ $('confirm-reset').addEventListener('click',()=> {
+  completed=[false,false,false];seen.clear();
+  [0,1,2].forEach(i=>{$('form-'+i).reset();$('feedback-'+i).textContent='';$('feedback-'+i).classList.remove('success');$('hint-'+i).textContent='';$('hint-'+i).hidden=true;});
+  updateScene(2,false);updateProgress();closeReset();selectTab(0,true);
+ });
+ document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('reset-panel').hidden)closeReset();});
+ $('print').addEventListener('click',()=>{updateProgress();window.print();});
+ window.addEventListener('beforeprint',updateProgress);
+ updateScene(2,false);updateProgress();updateMotion();
+})();
+</script>
+</body>
+</html>
